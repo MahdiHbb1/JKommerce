@@ -319,3 +319,22 @@ git commit -m "feat(admin): separate admin route and document stock workflow"
 - Mobile: single-column list, 44 px controls, no table, no horizontal scroll.
 - Honesty: no fabricated claims or placeholder contact data. The runbook states what this slice does not do.
 - Open dependency: an owner Supabase Auth account with `app_metadata.role = "admin"` must exist before the browser login can be tested.
+
+---
+
+## Execution evidence
+
+Tanggal: 4 November 2026. Branch `stage-3-admin`, base `0a8f4f7`.
+
+- `npm test`: 16 files, 95 tests pass.
+- `npm run lint`: 0 errors, 62 warnings (kebijakan a11y peringatan yang sudah ada).
+- `npm run build`: PASS.
+- `npm run verify:admin`: 14/14 PASS, termasuk penolakan baca produk/varian nonaktif oleh non-admin.
+- Browser check nyata memakai Chrome headless lewat DevTools Protocol pada `/admin` lokal:
+  - 390x844: tanpa scroll horizontal (390/390), email, kata sandi, dan tautan kembali 44 px, tombol masuk 52 px, tanpa nav/footer toko, `noindex, nofollow` ada.
+  - 1280x800: tanpa scroll horizontal (1280/1280), ukuran target sama.
+  - Kirim kosong diblokir field wajib; Tab pertama mencapai email; fokus keyboard terlihat.
+  - Kredensial salah menampilkan `Email atau kata sandi salah.` dan form tetap bisa dipakai.
+  - Satu entri log 400 dari percobaan kredensial salah yang memang disengaja; tidak ada exception JavaScript.
+  - Daftar produk dan simpan stok belum bisa diklik dengan akun owner karena kredensial owner belum tersedia. State itu dicakup 12 test UI bermock.
+- Screenshot dan hasil mentah disimpan di workspace lokal `.superpowers/sdd/2026-11-04-stage-3-admin-stock/evidence/` (gitignored).

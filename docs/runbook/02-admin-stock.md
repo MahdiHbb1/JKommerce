@@ -31,7 +31,9 @@ Jangan menaruh kata sandi di repo, chat, atau dokumen ini.
 
 ## Masuk
 
-1. Buka `https://janoerkoening.my.id/admin` setelah domain aktif.
+1. Buka alamat `/admin` pada situs. Saat pengembangan di komputer:
+   `http://localhost:5173/admin`. Setelah situs terpasang di domain:
+   `https://janoerkoening.my.id/admin`.
 2. Isi email dan kata sandi owner.
 3. Tekan `Masuk`.
 
