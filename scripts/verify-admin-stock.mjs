@@ -58,7 +58,7 @@ async function createTestVariant() {
      returning id`,
     [productRows[0].id, `TEST-${suffix}`],
   );
-  return variantRows[0].id;
+  return { productId: productRows[0].id, variantId: variantRows[0].id };
 }
 
 async function asAuthenticated(role, fn) {
@@ -103,7 +103,7 @@ try {
   }
 
   await transaction(async () => {
-    const variantId = await createTestVariant();
+    const { variantId } = await createTestVariant();
     const result = await asAuthenticated('admin', async () => {
       const { rows } = await admin.query(
         'select public.admin_set_variant_stock($1, $2, $3) as result',
@@ -139,7 +139,31 @@ try {
   });
 
   await transaction(async () => {
-    const variantId = await createTestVariant();
+    const { productId, variantId } = await createTestVariant();
+    const countSql = `select
+      (select count(*) from public.products where id = $1)::int as products,
+      (select count(*) from public.product_variants where id = $2)::int as variants`;
+
+    const { rows: adminRows } = await admin.query(countSql, [productId, variantId]);
+    check(
+      'admin bisa membaca produk dan varian nonaktif',
+      adminRows[0].products === 1 && adminRows[0].variants === 1,
+      JSON.stringify(adminRows[0]),
+    );
+
+    const visible = await asAuthenticated(null, async () => {
+      const { rows } = await admin.query(countSql, [productId, variantId]);
+      return rows[0];
+    });
+    check(
+      'non-admin tidak bisa membaca produk dan varian nonaktif',
+      visible.products === 0 && visible.variants === 0,
+      JSON.stringify(visible),
+    );
+  });
+
+  await transaction(async () => {
+    const { variantId } = await createTestVariant();
     await admin.query('savepoint expected_error');
     let error = null;
     try {
@@ -157,7 +181,7 @@ try {
   });
 
   await transaction(async () => {
-    const variantId = await createTestVariant();
+    const { variantId } = await createTestVariant();
     await admin.query('savepoint expected_error');
     let error = null;
     try {
@@ -179,7 +203,7 @@ try {
   });
 
   await transaction(async () => {
-    const variantId = await createTestVariant();
+    const { variantId } = await createTestVariant();
     await admin.query('savepoint expected_error');
     let error = null;
     try {
@@ -197,7 +221,7 @@ try {
   });
 
   await transaction(async () => {
-    const variantId = await createTestVariant();
+    const { variantId } = await createTestVariant();
     await admin.query('savepoint expected_error');
     let error = null;
     try {
