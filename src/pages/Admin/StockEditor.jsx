@@ -18,6 +18,12 @@ function stockErrorMessage(error) {
   if (message.includes('variant_not_found')) {
     return 'Varian tidak ditemukan. Muat ulang daftar produk.';
   }
+  if (
+    message.includes('Could not find the function') ||
+    message.includes('PGRST202')
+  ) {
+    return 'Fitur stok belum aktif di server. Hubungi pengelola teknis.';
+  }
   return 'Gagal menyimpan stok. Coba lagi.';
 }
 

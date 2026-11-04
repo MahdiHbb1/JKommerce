@@ -233,4 +233,25 @@ describe('Admin products', () => {
     );
     expect(mocks.setVariantStock).not.toHaveBeenCalled();
   });
+
+  it('menampilkan pesan fitur belum aktif saat RPC belum diterapkan', async () => {
+    mocks.fetchAdminProducts.mockResolvedValue([product]);
+    mocks.setVariantStock.mockRejectedValue(
+      new Error('Could not find the function public.admin_set_variant_stock'),
+    );
+    renderAdmin();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Ubah stok' }));
+    fireEvent.change(screen.getByLabelText('Stok fisik'), {
+      target: { value: '8' },
+    });
+    fireEvent.change(screen.getByLabelText('Alasan perubahan'), {
+      target: { value: 'Barang datang' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Simpan stok' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Fitur stok belum aktif di server. Hubungi pengelola teknis.',
+    );
+  });
 });
