@@ -101,6 +101,23 @@ describe('Admin login', () => {
     );
     expect(screen.getByRole('button', { name: 'Masuk' })).toBeEnabled();
   });
+
+  it('menjelaskan panel belum aktif saat Supabase belum dikonfigurasi', () => {
+    mocks.auth.isSupabaseConfigured = false;
+    renderAdmin();
+
+    expect(
+      screen.getByRole('heading', { name: 'Panel admin belum aktif' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Supabase belum dikonfigurasi. Panel admin belum bisa dipakai.',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Masuk' }),
+    ).not.toBeInTheDocument();
+  });
 });
 
 describe('Admin access guard', () => {
@@ -118,6 +135,24 @@ describe('Admin access guard', () => {
     expect(screen.getAllByText('staff@example.com')).toHaveLength(2);
     expect(screen.queryByText('Batik Tulis Parang')).not.toBeInTheDocument();
     expect(mocks.fetchAdminProducts).not.toHaveBeenCalled();
+  });
+
+  it('kembali ke form masuk saat sesi admin berakhir', async () => {
+    mocks.auth.user = adminUser;
+    mocks.fetchAdminProducts.mockResolvedValue([product]);
+    const view = renderAdmin();
+
+    expect(
+      await screen.findByRole('heading', { level: 3, name: 'Batik Tulis Parang' }),
+    ).toBeInTheDocument();
+
+    mocks.auth = { ...mocks.auth, user: null };
+    view.rerender(<Admin />);
+
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'Masuk Panel Admin' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Batik Tulis Parang')).not.toBeInTheDocument();
   });
 });
 
