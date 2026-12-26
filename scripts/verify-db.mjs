@@ -1,4 +1,10 @@
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { Client } from 'pg';
+
+const scriptDir = path.dirname(fileURLToPath(import.meta.url));
+const seedPath = path.join(scriptDir, 'seed', 'products.seed.json');
 
 try {
   process.loadEnvFile('.env');
@@ -205,12 +211,19 @@ try {
     JSON.stringify(tax),
   );
 
+  const seed = JSON.parse(await readFile(seedPath, 'utf8'));
+  const expectedProducts = seed.products.length;
+  const expectedVariants = seed.products.reduce(
+    (sum, item) => sum + (item.sizes?.length ?? 0) * (item.colors?.length ?? 0),
+    0,
+  );
+
   const { rows: seedProductRows } = await admin.query(
     'select count(*)::int as count from public.products',
   );
   check(
-    'seed: 14 produk',
-    seedProductRows[0].count === 14,
+    `seed: ${expectedProducts} produk`,
+    seedProductRows[0].count === expectedProducts,
     `ditemukan ${seedProductRows[0].count}`,
   );
 
@@ -218,8 +231,8 @@ try {
     'select count(*)::int as count from public.product_variants',
   );
   check(
-    'seed: 144 varian',
-    seedVariantRows[0].count === 144,
+    `seed: ${expectedVariants} varian`,
+    seedVariantRows[0].count === expectedVariants,
     `ditemukan ${seedVariantRows[0].count}`,
   );
 
@@ -241,7 +254,7 @@ try {
   );
   check(
     'seed: konten ditandai menunggu verifikasi pemilik',
-    verificationRows[0].count === 14,
+    verificationRows[0].count === expectedProducts,
     `flagged: ${verificationRows[0].count}`,
   );
 
