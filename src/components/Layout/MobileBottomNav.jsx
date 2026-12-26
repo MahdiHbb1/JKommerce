@@ -27,10 +27,10 @@ const MobileBottomNav = () => {
   return (
     <nav
       aria-label={t('nav.primary')}
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper shadow-[0_-8px_24px_-20px_rgba(28,25,23,0.35)] md:hidden"
-      style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+      className="fixed inset-x-0 bottom-0 z-30 px-2.5 pb-2 md:hidden pointer-events-none"
+      style={{ paddingBottom: 'calc(0.5rem + env(safe-area-inset-bottom))' }}
     >
-      <ul className="mx-auto flex max-w-lg items-stretch">
+      <ul className="liquid-glass-light pointer-events-auto mx-auto flex max-w-lg items-stretch rounded-2xl px-1">
         {ITEMS.map((item) => {
           const count = item.countKey ? counts[item.countKey] : 0;
 
@@ -39,30 +39,30 @@ const MobileBottomNav = () => {
               <NavLink
                 to={item.to}
                 end={item.end}
-                className={({ isActive }) => (
-                  `relative flex min-h-[var(--bottom-nav-height)] flex-col items-center justify-center gap-1 px-1 text-xs font-medium leading-none transition-colors duration-200 ${
+                className={({ isActive }) =>
+                  `relative flex min-h-[var(--bottom-nav-height)] flex-col items-center justify-center gap-1 px-1 text-[11px] font-medium leading-none transition-colors duration-150 ${
                     isActive
                       ? 'text-[var(--color-brown-ink)]'
-                      : 'text-[var(--color-ink-soft)] hover:text-[var(--color-brown-deep)]'
+                      : 'text-[var(--color-ink-soft)] hover:text-[var(--color-brown-ink)]'
                   }`
-                )}
+                }
               >
                 {({ isActive }) => (
                   <>
                     {isActive && (
                       <span
                         aria-hidden="true"
-                        className="absolute top-0 h-0.5 w-8 rounded-full bg-[var(--color-gold)]"
+                        className="absolute top-1.5 h-0.5 w-6 rounded-full bg-[var(--color-gold-deep)]"
                       />
                     )}
                     <span className="relative inline-flex h-6 w-6 items-center justify-center">
                       <Icon
                         name={item.icon}
-                        size={22}
+                        size={21}
                         weight={isActive ? 'fill' : 'regular'}
                       />
                       {count > 0 && (
-                        <span className="absolute -right-2 -top-1.5 grid h-4 min-w-[1rem] place-items-center rounded-full bg-[var(--color-gold)] px-1 text-[0.625rem] font-semibold leading-none text-[var(--color-paper)]">
+                        <span className="absolute -right-2 -top-1.5 grid h-4 min-w-[1rem] place-items-center rounded-full bg-[var(--color-gold-deep)] px-1 text-[0.625rem] font-semibold leading-none tabular-nums text-[var(--color-paper)]">
                           {formatCount(count)}
                         </span>
                       )}

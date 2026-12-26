@@ -9,30 +9,18 @@ import LanguageToggle from '../LanguageToggle/LanguageToggle';
 import Icon from '../ui/Icon';
 
 /**
- * Storefront header: desktop navigation, search, and the mobile menu panel.
- * Cart and wishlist entry points move to MobileBottomNav below the md breakpoint.
+ * Adaptive Liquid Glass Header:
+ * Uses Obsidian Liquid Glass seamlessly over dark-hero routes (/ and /about)
+ * when at the top, morphing smoothly into Ivory Liquid Glass on scroll or
+ * across light editorial pages.
  */
 
+const DARK_HERO_ROUTES = new Set(['/', '/about']);
+
 const CountBadge = ({ count }) => (
-  <span className="absolute -right-0.5 -top-0.5 grid h-5 min-w-[1.25rem] place-items-center rounded-full bg-[var(--color-gold)] px-1 text-[0.6875rem] font-semibold leading-none text-[var(--color-paper)]">
+  <span className="absolute -right-0.5 -top-0.5 grid h-5 min-w-[1.25rem] place-items-center rounded-full bg-[var(--color-gold-on-dark)] px-1 text-[0.6875rem] font-semibold leading-none tabular-nums text-[var(--color-ink)]">
     {count > 99 ? '99+' : count}
   </span>
-);
-
-const desktopNavClass = ({ isActive }) => (
-  `relative inline-flex min-h-[44px] items-center text-sm font-medium tracking-wide transition-colors duration-200 after:absolute after:bottom-1 after:left-0 after:h-px after:w-full after:bg-[var(--color-gold)] after:opacity-0 after:transition-opacity after:duration-200 after:content-[''] ${
-    isActive
-      ? 'text-[var(--color-brown-ink)] after:opacity-100'
-      : 'text-[var(--color-ink-soft)] hover:text-[var(--color-brown-deep)]'
-  }`
-);
-
-const mobileMenuLinkClass = ({ isActive }) => (
-  `flex min-h-[44px] items-center rounded-sm px-4 text-base font-medium transition-colors duration-200 ${
-    isActive
-      ? 'bg-[var(--color-paper-deep)] text-[var(--color-brown-ink)]'
-      : 'text-[var(--color-ink-soft)] hover:bg-[var(--color-paper-deep)] hover:text-[var(--color-brown-ink)]'
-  }`
 );
 
 const Header = () => {
@@ -47,18 +35,21 @@ const Header = () => {
   const location = useLocation();
   const cartItemCount = getTotalItems();
 
+  const isDarkHeroRoute = DARK_HERO_ROUTES.has(location.pathname);
+  const useDarkGlass = isDarkHeroRoute && !isScrolled && !isMobileMenuOpen && !isSearchOpen;
+
   useEffect(() => {
     setIsMobileMenuOpen(false);
     setIsSearchOpen(false);
-  }, [location.pathname]);
+  }, [location.pathname, location.search]);
 
   useEffect(() => {
     const handleScroll = () => {
-      setIsScrolled(window.scrollY > 10);
+      setIsScrolled(window.scrollY > 48);
     };
 
     handleScroll();
-    window.addEventListener('scroll', handleScroll);
+    window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
@@ -89,6 +80,28 @@ const Header = () => {
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [isMobileMenuOpen]);
 
+  const desktopNavClass = ({ isActive }) =>
+    `relative inline-flex min-h-[44px] items-center text-sm font-medium transition-colors duration-200 after:absolute after:bottom-1.5 after:left-0 after:h-px after:w-full after:transition-opacity after:duration-200 after:content-[''] ${
+      useDarkGlass
+        ? isActive
+          ? 'text-[var(--color-ink-on-dark)] after:bg-[var(--color-gold-on-dark)] after:opacity-100'
+          : 'text-[var(--color-ink-muted-dark)] hover:text-[var(--color-ink-on-dark)] after:opacity-0'
+        : isActive
+          ? 'text-[var(--color-brown-ink)] after:bg-[var(--color-gold-deep)] after:opacity-100'
+          : 'text-[var(--color-ink-soft)] hover:text-[var(--color-brown-ink)] after:opacity-0'
+    }`;
+
+  const mobileMenuLinkClass = ({ isActive }) =>
+    `flex min-h-[44px] items-center justify-between rounded-[var(--radius-sm)] px-3 text-base font-medium transition-colors duration-150 ${
+      isActive
+        ? 'bg-[var(--color-paper-deep)] text-[var(--color-brown-ink)]'
+        : 'text-[var(--color-ink)] hover:bg-[var(--color-paper-deep)] hover:text-[var(--color-brown-ink)]'
+    }`;
+
+  const iconBtnClass = useDarkGlass
+    ? 'text-[var(--color-ink-on-dark)] hover:bg-[rgba(248,244,236,0.12)]'
+    : 'text-[var(--color-ink-soft)] hover:bg-[var(--color-paper-deep)] hover:text-[var(--color-brown-ink)]';
+
   const openMobileMenu = () => {
     setIsSearchOpen(false);
     setIsMobileMenuOpen(true);
@@ -112,14 +125,16 @@ const Header = () => {
   };
 
   const menuBottomOffset = {
-    bottom: 'calc(var(--bottom-nav-height) + env(safe-area-inset-bottom))',
+    bottom: 'calc(var(--bottom-nav-height) + env(safe-area-inset-bottom) + 1rem)',
   };
 
   return (
     <>
       <header
-        className={`fixed inset-x-0 top-0 z-40 border-b border-line bg-paper transition-shadow duration-300 ${
-          isScrolled ? 'shadow-[var(--shadow-lift)]' : 'shadow-none'
+        className={`fixed inset-x-0 top-0 z-40 transition-[background-color,border-color,box-shadow,color] duration-300 ease-[var(--ease-out)] ${
+          useDarkGlass
+            ? 'liquid-glass-dark !border-x-0 !border-t-0 !rounded-none'
+            : 'liquid-glass-light !border-x-0 !border-t-0 !rounded-none'
         }`}
       >
         <div className="container-custom">
@@ -127,17 +142,25 @@ const Header = () => {
             <Link
               to="/"
               onClick={closeMobileMenu}
-              className="flex min-h-[44px] flex-col justify-center"
+              className="flex min-h-[44px] flex-shrink-0 flex-col justify-center"
             >
-              <span className="font-serif text-xl font-semibold leading-none tracking-tight text-[var(--color-brown-ink)] sm:text-2xl">
+              <span
+                className={`font-serif text-xl font-semibold leading-none tracking-tight transition-colors duration-200 sm:text-2xl ${
+                  useDarkGlass ? 'text-[var(--color-ink-on-dark)]' : 'text-[var(--color-brown-ink)]'
+                }`}
+              >
                 Janoer Koening
               </span>
-              <span className="mt-1 text-[0.625rem] uppercase tracking-[0.24em] text-[var(--color-ink-soft)]">
-                Heritage Batik
+              <span
+                className={`mt-1 text-[0.7rem] font-medium tracking-[0.06em] transition-colors duration-200 ${
+                  useDarkGlass ? 'text-[var(--color-gold-on-dark)]' : 'text-[var(--color-ink-soft)]'
+                }`}
+              >
+                Batik Atelier
               </span>
             </Link>
 
-            <nav aria-label={t('nav.primary')} className="hidden items-center gap-8 md:flex">
+            <nav aria-label={t('nav.primary')} className="hidden items-center gap-7 md:flex">
               <NavLink to="/" end className={desktopNavClass}>
                 {t('nav.home')}
               </NavLink>
@@ -149,54 +172,68 @@ const Header = () => {
               </NavLink>
             </nav>
 
-            <div className="mx-8 hidden w-full max-w-md flex-1 lg:block">
-              <SearchBar />
+            <div className="mx-5 hidden w-full max-w-xs flex-1 lg:block">
+              <div className={useDarkGlass ? 'header-search-dark' : ''}>
+                <SearchBar />
+              </div>
             </div>
 
-            <div className="flex items-center gap-1">
-              <div className="hidden md:mr-1 md:block">
+            <div className="flex items-center gap-0.5">
+              <div className={`hidden md:mr-1.5 md:block ${useDarkGlass ? 'header-lang-dark' : ''}`}>
                 <LanguageToggle />
               </div>
 
               <button
                 type="button"
                 onClick={toggleSearch}
-                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-[var(--color-ink-soft)] transition-colors duration-200 hover:bg-[var(--color-paper-deep)] hover:text-[var(--color-brown-ink)] lg:hidden"
+                className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full transition-colors duration-150 lg:hidden ${iconBtnClass}`}
                 aria-label={t('common.search')}
                 aria-expanded={isSearchOpen}
                 aria-controls="mobile-search"
               >
-                <Icon name={isSearchOpen ? 'close' : 'search'} size={22} />
+                <Icon name={isSearchOpen ? 'close' : 'search'} size={21} />
               </button>
 
               <Link
+                to="/account"
+                className={`hidden min-h-[44px] min-w-[44px] items-center justify-center rounded-full transition-colors duration-150 md:inline-flex ${iconBtnClass}`}
+                aria-label={t('nav.account')}
+              >
+                <Icon name="user" size={21} />
+              </Link>
+
+              <Link
                 to="/wishlist"
-                className="relative hidden min-h-[44px] min-w-[44px] items-center justify-center rounded-full p-3 text-[var(--color-ink-soft)] transition-colors duration-200 hover:bg-[var(--color-paper-deep)] hover:text-[var(--color-brown-ink)] md:inline-flex"
+                className={`relative hidden min-h-[44px] min-w-[44px] items-center justify-center rounded-full transition-colors duration-150 md:inline-flex ${iconBtnClass}`}
                 aria-label={t('nav.wishlist')}
               >
-                <Icon name="heart" size={22} />
+                <Icon name="heart" size={21} />
                 {wishlistCount > 0 && <CountBadge count={wishlistCount} />}
               </Link>
 
               <button
                 type="button"
                 onClick={() => setIsCartOpen(true)}
-                className="relative hidden min-h-[44px] min-w-[44px] items-center justify-center rounded-full p-3 text-[var(--color-ink-soft)] transition-colors duration-200 hover:bg-[var(--color-paper-deep)] hover:text-[var(--color-brown-ink)] md:inline-flex"
+                className={`relative hidden min-h-[44px] min-w-[44px] items-center justify-center rounded-full transition-colors duration-150 md:inline-flex ${iconBtnClass}`}
                 aria-label={t('nav.cart')}
               >
-                <Icon name="bag" size={22} />
+                <Icon name="bag" size={21} />
                 {cartItemCount > 0 && <CountBadge count={cartItemCount} />}
               </button>
 
               <button
                 type="button"
                 onClick={toggleMobileMenu}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-sm border border-line px-3 text-sm font-medium text-[var(--color-ink-soft)] transition-colors duration-200 hover:border-[var(--color-line-strong)] hover:text-[var(--color-brown-ink)] md:hidden"
+                className={`inline-flex min-h-[44px] items-center gap-2 rounded-full border px-3.5 text-sm font-medium transition-colors duration-150 md:hidden ${
+                  useDarkGlass
+                    ? 'border-[rgba(248,244,236,0.28)] bg-[rgba(248,244,236,0.08)] text-[var(--color-ink-on-dark)]'
+                    : 'border-[var(--color-line-strong)] bg-[var(--color-paper-raised)] text-[var(--color-ink)]'
+                }`}
                 aria-label={t('nav.menu')}
                 aria-expanded={isMobileMenuOpen}
                 aria-controls="mobile-menu"
               >
-                <Icon name={isMobileMenuOpen ? 'close' : 'menu'} size={20} />
+                <Icon name={isMobileMenuOpen ? 'close' : 'menu'} size={18} />
                 <span>{t('nav.menu')}</span>
               </button>
             </div>
@@ -206,7 +243,7 @@ const Header = () => {
         {isSearchOpen && (
           <div
             id="mobile-search"
-            className="absolute inset-x-0 top-full border-b border-line bg-paper p-4 shadow-[var(--shadow-lift)] lg:hidden"
+            className="absolute inset-x-0 top-full border-b border-[var(--color-line)] bg-[var(--color-paper)] p-4 shadow-[var(--shadow-lift)] lg:hidden"
           >
             <SearchBar isMobile onClose={() => setIsSearchOpen(false)} />
           </div>
@@ -216,27 +253,72 @@ const Header = () => {
       {isMobileMenuOpen && (
         <>
           <div
-            className="fixed inset-0 z-30 animate-fade-in bg-[rgba(28,25,23,0.45)] md:hidden"
+            className="fixed inset-0 z-30 bg-[rgba(18,14,11,0.58)] md:hidden"
             onClick={closeMobileMenu}
             aria-hidden="true"
           />
 
           <div
             id="mobile-menu"
-            className="fixed left-0 right-0 top-20 z-30 animate-fade-in overflow-y-auto bg-paper md:hidden"
-            style={menuBottomOffset}
+            className="fixed left-0 right-0 top-20 z-[45] overflow-y-auto border-t border-[var(--color-line)] bg-[var(--color-paper)] md:hidden"
+            style={{ ...menuBottomOffset, backgroundColor: 'var(--color-paper)' }}
           >
-            <nav aria-label={t('nav.menu')} className="flex flex-col p-6">
-              <div className="mb-2 border-b border-line pb-4">
+            <nav aria-label={t('nav.menu')} className="flex flex-col gap-6 p-6">
+              <div className="border-b border-[var(--color-line)] pb-4">
                 <LanguageToggle />
               </div>
 
-              <NavLink to="/about" onClick={closeMobileMenu} className={mobileMenuLinkClass}>
-                {t('nav.about')}
-              </NavLink>
-              <NavLink to="/orders" onClick={closeMobileMenu} className={mobileMenuLinkClass}>
-                {t('nav.orders')}
-              </NavLink>
+              <div>
+                <p className="mb-2 px-3 text-xs font-semibold text-[var(--color-gold-deep)]">
+                  {t('nav.shop')}
+                </p>
+                <div className="flex flex-col gap-1">
+                  <NavLink to="/shop" onClick={closeMobileMenu} className={mobileMenuLinkClass}>
+                    {t('footer.shopCollection')}
+                  </NavLink>
+                  <Link
+                    to="/shop?category=Batik Tulis"
+                    onClick={closeMobileMenu}
+                    className="flex min-h-[44px] items-center rounded-[var(--radius-sm)] px-3 text-base font-medium text-[var(--color-ink-soft)] transition-colors duration-150 hover:bg-[var(--color-paper-deep)] hover:text-[var(--color-brown-ink)]"
+                  >
+                    {t('home.batikTulis')}
+                  </Link>
+                  <Link
+                    to="/shop?category=Batik Cap"
+                    onClick={closeMobileMenu}
+                    className="flex min-h-[44px] items-center rounded-[var(--radius-sm)] px-3 text-base font-medium text-[var(--color-ink-soft)] transition-colors duration-150 hover:bg-[var(--color-paper-deep)] hover:text-[var(--color-brown-ink)]"
+                  >
+                    {t('home.batikCap')}
+                  </Link>
+                  <Link
+                    to="/shop?category=Batik Printing"
+                    onClick={closeMobileMenu}
+                    className="flex min-h-[44px] items-center rounded-[var(--radius-sm)] px-3 text-base font-medium text-[var(--color-ink-soft)] transition-colors duration-150 hover:bg-[var(--color-paper-deep)] hover:text-[var(--color-brown-ink)]"
+                  >
+                    {t('home.batikPrinting')}
+                  </Link>
+                </div>
+              </div>
+
+              <div className="border-t border-[var(--color-line)] pt-4">
+                <p className="mb-2 px-3 text-xs font-semibold text-[var(--color-gold-deep)]">
+                  {t('footer.accountArea')}
+                </p>
+                <div className="flex flex-col gap-1">
+                  <NavLink to="/about" onClick={closeMobileMenu} className={mobileMenuLinkClass}>
+                    {t('nav.about')}
+                  </NavLink>
+                  <NavLink to="/orders" onClick={closeMobileMenu} className={mobileMenuLinkClass}>
+                    {t('nav.orders')}
+                  </NavLink>
+                  <NavLink to="/order-lookup" onClick={closeMobileMenu} className={mobileMenuLinkClass}>
+                    {t('footer.trackOrder')}
+                  </NavLink>
+                  <NavLink to="/account" onClick={closeMobileMenu} className={mobileMenuLinkClass}>
+                    {t('nav.account')}
+                  </NavLink>
+                </div>
+              </div>
             </nav>
           </div>
         </>
@@ -244,7 +326,8 @@ const Header = () => {
 
       <CartDrawer isOpen={isCartOpen} onClose={() => setIsCartOpen(false)} />
 
-      <div className="h-20" />
+      {/* Let dark-hero routes flow edge-to-edge behind the floating Obsidian Liquid Glass header */}
+      {!isDarkHeroRoute && <div className="h-20" />}
     </>
   );
 };
