@@ -413,6 +413,7 @@ const OrderHistory = () => {
                     status={status}
                     createdAt={order.orderDate}
                     expiresAt={order.expiresAt}
+                    paidAt={order.paidAt || order.paid_at}
                     customer={{
                       name: order.customerName || shippingInfo.fullName,
                       email: order.email,
@@ -430,6 +431,7 @@ const OrderHistory = () => {
                           }
                         : cached?.address
                     }
+                    b2b={cached?.b2b}
                     shippingZoneName={cached?.shippingZoneName}
                     items={items.length > 0 ? items : cached?.items || []}
                     totals={{

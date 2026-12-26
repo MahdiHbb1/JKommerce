@@ -485,8 +485,10 @@ const OrderLookup = () => {
                     status={lookupResult.status}
                     createdAt={lookupResult.created_at}
                     expiresAt={lookupResult.expires_at}
+                    paidAt={lookupResult.paid_at}
                     customer={lookupResult.customer || cached?.customer || { email: verifiedEmail }}
                     address={lookupResult.address || cached?.address}
+                    b2b={cached?.b2b}
                     shippingZoneName={cached?.shippingZoneName}
                     items={lookupResult.items || cached?.items || []}
                     totals={lookupResult.totals}

@@ -97,6 +97,12 @@ const Checkout = () => {
   const [selectedBankCode, setSelectedBankCode] = useState('BCA');
   const [giftWrap, setGiftWrap] = useState(false);
   const [giftMessage, setGiftMessage] = useState('');
+  const [isB2b, setIsB2b] = useState(false);
+  const [b2bInfo, setB2bInfo] = useState({
+    companyName: '',
+    buyerNpwp: '',
+    poNumber: '',
+  });
   const [consent, setConsent] = useState({ tos: false, privacy: false });
   const [captchaToken, setCaptchaToken] = useState('');
   const [captchaResetKey, setCaptchaResetKey] = useState(0);
@@ -336,11 +342,36 @@ const Checkout = () => {
         ? 'Pembayaran: QRIS'
         : `Pembayaran: Transfer Bank ${selectedBank?.bank || 'BCA'}`;
     const trimmedGiftMessage = giftMessage.trim();
-    const orderNote = giftWrap
-      ? `${paymentNote} | Kemasan Hadiah Atelier (Gratis)${
+    const cleanedB2b = isB2b
+      ? {
+          companyName: b2bInfo.companyName.trim(),
+          buyerNpwp: b2bInfo.buyerNpwp.trim(),
+          poNumber: b2bInfo.poNumber.trim(),
+        }
+      : null;
+    const hasB2bData = Boolean(
+      cleanedB2b &&
+        (cleanedB2b.companyName || cleanedB2b.buyerNpwp || cleanedB2b.poNumber),
+    );
+    const noteParts = [paymentNote];
+    if (giftWrap) {
+      noteParts.push(
+        `Kemasan Hadiah Atelier (Gratis)${
           trimmedGiftMessage ? ` - Pesan: ${trimmedGiftMessage}` : ''
-        }`
-      : paymentNote;
+        }`,
+      );
+    }
+    if (hasB2bData) {
+      const b2bSummary = [
+        cleanedB2b.companyName,
+        cleanedB2b.buyerNpwp ? `NPWP ${cleanedB2b.buyerNpwp}` : '',
+        cleanedB2b.poNumber ? `PO ${cleanedB2b.poNumber}` : '',
+      ]
+        .filter(Boolean)
+        .join(', ');
+      noteParts.push(`B2B: ${b2bSummary}`);
+    }
+    const orderNote = noteParts.join(' | ');
     const payload = {
       items: cart.map((item) => ({
         variant_id: item.variantId,
@@ -396,6 +427,7 @@ const Checkout = () => {
         settings,
         paymentChannel,
         selectedBankCode: selectedBank?.code || 'BCA',
+        ...(hasB2bData ? { b2b: cleanedB2b } : {}),
         createdAt: new Date().toISOString(),
       };
       saveOrderReceipt(createdOrder.order_number, receiptBundle);
@@ -779,6 +811,59 @@ const Checkout = () => {
                           id="postalCode-error"
                           message={formErrors.postalCode}
                         />
+                      </div>
+
+                      <div className="form-group form-group-full checkout-b2b">
+                        <label className="consent-row" htmlFor="checkout-is-b2b">
+                          <input
+                            id="checkout-is-b2b"
+                            type="checkbox"
+                            checked={isB2b}
+                            onChange={(event) => setIsB2b(event.target.checked)}
+                          />
+                          <span>Butuh Invoice Perusahaan (B2B / NPWP / No. PO)?</span>
+                        </label>
+
+                        {isB2b ? (
+                          <div className="checkout-b2b__fields">
+                            <div className="form-group">
+                              <label htmlFor="b2b-company">Nama Perusahaan / Instansi</label>
+                              <input
+                                id="b2b-company"
+                                type="text"
+                                value={b2bInfo.companyName}
+                                onChange={(e) =>
+                                  setB2bInfo((prev) => ({ ...prev, companyName: e.target.value }))
+                                }
+                                placeholder="Contoh: PT Nusantara Jaya"
+                              />
+                            </div>
+                            <div className="form-group">
+                              <label htmlFor="b2b-npwp">NPWP Pembeli (opsional)</label>
+                              <input
+                                id="b2b-npwp"
+                                type="text"
+                                value={b2bInfo.buyerNpwp}
+                                onChange={(e) =>
+                                  setB2bInfo((prev) => ({ ...prev, buyerNpwp: e.target.value }))
+                                }
+                                placeholder="00.000.000.0-000.000"
+                              />
+                            </div>
+                            <div className="form-group form-group-full">
+                              <label htmlFor="b2b-po">No. PO / Referensi (opsional)</label>
+                              <input
+                                id="b2b-po"
+                                type="text"
+                                value={b2bInfo.poNumber}
+                                onChange={(e) =>
+                                  setB2bInfo((prev) => ({ ...prev, poNumber: e.target.value }))
+                                }
+                                placeholder="Contoh: PO/2026/12/001"
+                              />
+                            </div>
+                          </div>
+                        ) : null}
                       </div>
                     </div>
                   </section>

@@ -4,6 +4,14 @@ import { useTranslation } from '../../hooks/useTranslation';
 import { buildQrisPayload, renderQrisSvg } from '../../lib/qris';
 import { getColorPreview } from '../../lib/colorPreview';
 import { loadOrderReceipt, saveOrderReceipt } from '../../lib/receiptStore';
+import {
+  formatCommercialInvoiceNumber,
+  resolveItemUnit,
+  terbilangIdr,
+  computeTaxBreakdown,
+  requiresEMeterai,
+} from '../../lib/invoiceFormat';
+import { downloadInvoicePdf } from '../../lib/invoicePdf';
 import Icon from '../ui/Icon';
 import './InvoiceDocument.css';
 
@@ -14,8 +22,9 @@ const DEFAULT_BUSINESS = {
   name: 'Janoer Koening Batik Atelier',
   tagline: 'Rumah Batik Nusantara',
   address: 'Jl. Slamet Riyadi No. 188, Surakarta & Kemang, Jakarta Selatan',
-  email: 'atelier@janoerkoening.id',
+  email: 'noreply@janoerkoening.my.id',
   phone: '+62 812-3456-7890',
+  website: 'www.janoerkoening.my.id',
 };
 
 const DEFAULT_PAYMENT = {
@@ -62,8 +71,10 @@ const InvoiceDocument = ({
   status = 'pending_payment',
   createdAt,
   expiresAt,
+  paidAt,
   customer,
   address,
+  b2b,
   shippingZoneName,
   items = [],
   totals,
@@ -85,6 +96,8 @@ const InvoiceDocument = ({
   );
   const [qrisSvg, setQrisSvg] = useState('');
   const [copiedKey, setCopiedKey] = useState('');
+  const [isExportingPdf, setIsExportingPdf] = useState(false);
+  const [pdfError, setPdfError] = useState('');
   const [proofOpen, setProofOpen] = useState(false);
   const [proofSender, setProofSender] = useState(customer?.name || '');
   const [proofBank, setProofBank] = useState(
@@ -98,13 +111,31 @@ const InvoiceDocument = ({
     () => loadOrderReceipt(orderNumber)?.manualProof || null,
   );
 
+  const isPaid = ['paid', 'shipped', 'delivered'].includes(status);
+  const docTitle = isPaid ? 'KWITANSI' : t('invoice.title');
+  const invoiceNo = formatCommercialInvoiceNumber(orderNumber, createdAt, { isPaid: false });
+  const receiptNo = isPaid
+    ? formatCommercialInvoiceNumber(orderNumber, paidAt || createdAt, { isPaid: true })
+    : '';
+  const activeDocNo = isPaid ? receiptNo : invoiceNo;
+
   const totalIdr = Number(totals?.total_idr ?? 0);
   const subtotalIdr = Number(totals?.subtotal_idr ?? 0);
   const shippingIdr = Number(totals?.shipping_idr ?? 0);
   const discountIdr = Number(totals?.discount_idr ?? 0);
   const taxIdr = Number(totals?.tax_idr ?? 0);
   const taxMode = totals?.tax_mode ?? settings?.tax?.mode ?? 'included';
-  const invoiceId = `INV-${orderNumber}`;
+  const taxRate = settings?.tax?.rate_percent ?? 11;
+  const taxInfo = computeTaxBreakdown({
+    subtotalIdr,
+    shippingIdr,
+    discountIdr,
+    taxIdr,
+    totalIdr,
+    taxMode,
+    taxRatePercent: taxRate,
+  });
+  const needsEMeterai = requiresEMeterai(totalIdr);
 
   const qrisPayload = useMemo(
     () =>
@@ -213,6 +244,36 @@ const InvoiceDocument = ({
     setProofOpen(false);
   };
 
+  const handleDownloadPdf = async () => {
+    if (isExportingPdf) return;
+    setPdfError('');
+    setIsExportingPdf(true);
+    try {
+      await downloadInvoicePdf({
+        orderNumber,
+        status,
+        createdAt,
+        expiresAt,
+        paidAt,
+        customer,
+        address,
+        b2b,
+        shippingZoneName,
+        items,
+        totals,
+        settings,
+        activeMethod,
+        selectedBank,
+        qrisMerchantName: qrisConfig.merchant_name,
+      });
+    } catch (error) {
+      console.error('Gagal mengekspor PDF invoice:', error);
+      setPdfError('PDF gagal dibuat. Gunakan tombol Cetak A4 sebagai cadangan.');
+    } finally {
+      setIsExportingPdf(false);
+    }
+  };
+
   const handlePrint = () => {
     window.print();
   };
@@ -223,19 +284,22 @@ const InvoiceDocument = ({
         ? `QRIS (${qrisConfig.merchant_name})`
         : `Transfer Bank ${selectedBank?.bank} - ${selectedBank?.account_number} a.n. ${selectedBank?.account_holder}`;
     const itemLines = items
-      .map((item) => {
+      .map((item, idx) => {
         const meta = [item.size || item.selectedSize, item.color || item.selectedColor]
           .filter(Boolean)
           .join(', ');
         const qty = Number(item.qty ?? item.quantity ?? 1);
         const unit = Number(item.unit_price_idr ?? item.price ?? 0);
-        return `- ${item.name}${meta ? ` (${meta})` : ''} x${qty}: ${formatCurrency(unit * qty)}`;
+        const unitLabel = item.unit || resolveItemUnit(item.name, item.category);
+        return `${idx + 1}. ${item.name}${meta ? ` (${meta})` : ''} ${qty} ${unitLabel} x ${formatCurrency(unit)} = ${formatCurrency(unit * qty)}`;
       })
       .join('\n');
 
     const text = [
-      `${business.name} - INVOICE ${invoiceId}`,
+      `${business.name} - ${docTitle} ${activeDocNo}`,
+      ...(isPaid ? [`Ref. Invoice: ${invoiceNo}`] : []),
       `No. Pesanan: ${orderNumber}`,
+      ...(b2b?.poNumber ? [`No. PO / Ref: ${b2b.poNumber}`] : []),
       `Status: ${statusLabel}`,
       `Tanggal: ${formatDateTime(createdAt || Date.now())}`,
       '',
@@ -243,43 +307,71 @@ const InvoiceDocument = ({
       itemLines,
       '',
       `Subtotal: ${formatCurrency(subtotalIdr)}`,
+      `Diskon: ${discountIdr > 0 ? `-${formatCurrency(discountIdr)}` : formatCurrency(0)}`,
       `Ongkos Kirim: ${formatCurrency(shippingIdr)}`,
-      ...(discountIdr > 0 ? [`Diskon: -${formatCurrency(discountIdr)}`] : []),
       `Total Tagihan: ${formatCurrency(totalIdr)}`,
+      `Terbilang: ${terbilangIdr(totalIdr)}`,
       `Metode Pembayaran: ${methodLabel}`,
+      `Berita Transfer: ${invoiceNo}`,
     ].join('\n');
 
     copyValue('summary', text);
   };
 
-  const whatsappNumber = String(import.meta.env.VITE_WHATSAPP_NUMBER ?? '').replace(/\D/g, '');
-  const whatsappUrl = whatsappNumber
-    ? `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
-        `Halo ${business.name}, saya ingin konfirmasi pembayaran untuk Invoice ${invoiceId} (Pesanan ${orderNumber}) sebesar ${formatCurrency(totalIdr)} melalui ${
-          activeMethod === 'qris' ? 'QRIS' : `Transfer Bank ${selectedBank?.bank || ''}`
-        }.`,
-      )}`
-    : '';
+  const whatsappNumber = String(
+    settings?.business?.whatsapp || import.meta.env.VITE_WHATSAPP_NUMBER || '',
+  ).replace(/\D/g, '');
+  const whatsappUrl =
+    whatsappNumber.length >= 8
+      ? `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
+          `Halo ${business.name}, saya ingin konfirmasi pembayaran untuk Invoice ${invoiceNo} (Pesanan ${orderNumber}) sebesar ${formatCurrency(totalIdr)} melalui ${
+            activeMethod === 'qris' ? 'QRIS' : `Transfer Bank ${selectedBank?.bank || ''}`
+          }.`,
+        )}`
+      : '';
 
   return (
     <article className="atelier-invoice" aria-labelledby="invoice-heading">
       {/* Header */}
       <header className="atelier-invoice__head">
-        <div>
-          <p className="atelier-invoice__brand">{business.name}</p>
-          <p className="atelier-invoice__tagline">{business.tagline}</p>
-          <p className="atelier-invoice__contact">
-            {business.address}
-            <br />
-            {business.email} · {business.phone}
-          </p>
+        <div className="atelier-invoice__issuer">
+          <div className="atelier-invoice__monogram" aria-hidden="true">
+            <svg viewBox="0 0 48 48" width="44" height="44" role="presentation">
+              <rect width="48" height="48" fill="#1C1612" />
+              <rect x="3" y="3" width="42" height="42" fill="none" stroke="#DFB963" strokeWidth="1" />
+              <text
+                x="24"
+                y="30"
+                textAnchor="middle"
+                fill="#DFB963"
+                fontFamily="Georgia, serif"
+                fontSize="18"
+                fontWeight="700"
+                letterSpacing="1"
+              >
+                JK
+              </text>
+            </svg>
+          </div>
+          <div>
+            <p className="atelier-invoice__brand">{business.name}</p>
+            <p className="atelier-invoice__tagline">{business.tagline}</p>
+            <p className="atelier-invoice__contact">
+              {business.address}
+              <br />
+              {business.phone} · {business.email}
+              <br />
+              {business.website || 'www.janoerkoening.my.id'} ·{' '}
+              {business.npwp ? `NPWP: ${business.npwp}` : 'Status Pajak: Non-PKP'}
+            </p>
+          </div>
         </div>
 
         <div className="atelier-invoice__meta">
           <h2 id="invoice-heading" className="atelier-invoice__title">
-            {t('invoice.title')}
+            {docTitle}
           </h2>
-          <p className="atelier-invoice__id">{invoiceId}</p>
+          <p className="atelier-invoice__id tabular-nums">{activeDocNo}</p>
           <span className={`atelier-invoice__status is-${status}`}>{statusLabel}</span>
         </div>
       </header>
@@ -287,6 +379,12 @@ const InvoiceDocument = ({
       {/* Order & Customer Details */}
       <div className="atelier-invoice__grid">
         <dl className="atelier-invoice__facts">
+          {isPaid ? (
+            <div>
+              <dt>Referensi Invoice</dt>
+              <dd className="tabular-nums">{invoiceNo}</dd>
+            </div>
+          ) : null}
           <div>
             <dt>{t('checkout.orderNumber')}</dt>
             <dd className="tabular-nums">{orderNumber}</dd>
@@ -295,18 +393,34 @@ const InvoiceDocument = ({
             <dt>{t('invoice.issueDate')}</dt>
             <dd>{formatDateTime(createdAt || Date.now())}</dd>
           </div>
-          {expiresAt && status === 'pending_payment' && (
+          {isPaid && paidAt ? (
             <div>
-              <dt>{t('checkout.paymentDeadline')}</dt>
+              <dt>Tanggal Pelunasan</dt>
+              <dd>{formatDateTime(paidAt)}</dd>
+            </div>
+          ) : expiresAt && status === 'pending_payment' ? (
+            <div>
+              <dt>Jatuh Tempo Pembayaran</dt>
               <dd>{formatDateTime(expiresAt)}</dd>
             </div>
-          )}
+          ) : null}
+          {b2b?.poNumber ? (
+            <div>
+              <dt>No. PO / Referensi</dt>
+              <dd className="tabular-nums">{b2b.poNumber}</dd>
+            </div>
+          ) : null}
         </dl>
 
         <div className="atelier-invoice__recipient">
-          <p className="atelier-invoice__section-label">{t('invoice.billTo')}</p>
-          <p className="atelier-invoice__recipient-name">
-            {address?.recipient || customer?.name || '-'}
+          <p className="atelier-invoice__section-label">
+            {isPaid ? 'Diterima Dari' : t('invoice.billTo')}
+          </p>
+          {b2b?.companyName ? (
+            <p className="atelier-invoice__recipient-name">{b2b.companyName}</p>
+          ) : null}
+          <p className={b2b?.companyName ? 'atelier-invoice__recipient-meta' : 'atelier-invoice__recipient-name'}>
+            {b2b?.companyName ? `u.p. ${address?.recipient || customer?.name || '-'}` : address?.recipient || customer?.name || '-'}
           </p>
           {(customer?.email || customer?.phone || address?.phone) && (
             <p className="atelier-invoice__recipient-meta">
@@ -323,17 +437,23 @@ const InvoiceDocument = ({
               {address.postal_code || ''}
             </p>
           )}
+          {b2b?.buyerNpwp ? (
+            <p className="atelier-invoice__recipient-npwp tabular-nums">
+              NPWP Pembeli: {b2b.buyerNpwp}
+            </p>
+          ) : null}
         </div>
       </div>
 
-      {/* Itemized Table */}
+      {/* Itemized Commercial Table */}
       <div className="atelier-invoice__table-wrap">
         <table className="atelier-invoice__table">
           <thead>
             <tr>
-              <th>{t('invoice.colItem')}</th>
-              <th>{t('invoice.colVariant')}</th>
+              <th className="is-index">No.</th>
+              <th>{t('invoice.colItem')} &amp; {t('invoice.colVariant')}</th>
               <th className="is-num">{t('invoice.colQty')}</th>
+              <th>Satuan</th>
               <th className="is-num">{t('invoice.colUnit')}</th>
               <th className="is-num">{t('invoice.colTotal')}</th>
             </tr>
@@ -342,25 +462,30 @@ const InvoiceDocument = ({
             {items.map((item, idx) => {
               const qty = Number(item.qty ?? item.quantity ?? 1);
               const unit = Number(item.unit_price_idr ?? item.price ?? 0);
+              const unitLabel = item.unit || resolveItemUnit(item.name, item.category);
               const size = item.size || item.selectedSize;
               const color = item.color || item.selectedColor;
               const colorPreview = color ? getColorPreview(color) : null;
               return (
                 <tr key={`${item.name}-${idx}`}>
-                  <td className="atelier-invoice__item-name">{item.name}</td>
+                  <td className="is-index tabular-nums">{idx + 1}</td>
                   <td>
-                    <span className="atelier-invoice__variant">
-                      {colorPreview && (
-                        <span
-                          className="atelier-invoice__swatch"
-                          style={{ backgroundColor: colorPreview.swatch }}
-                          aria-hidden="true"
-                        />
-                      )}
-                      {[size, color].filter(Boolean).join(' · ') || '-'}
-                    </span>
+                    <span className="atelier-invoice__item-name">{item.name}</span>
+                    {size || color ? (
+                      <span className="atelier-invoice__variant atelier-invoice__variant--block">
+                        {colorPreview ? (
+                          <span
+                            className="atelier-invoice__swatch"
+                            style={{ backgroundColor: colorPreview.swatch }}
+                            aria-hidden="true"
+                          />
+                        ) : null}
+                        {[size, color].filter(Boolean).join(' · ')}
+                      </span>
+                    ) : null}
                   </td>
                   <td className="is-num tabular-nums">{qty}</td>
+                  <td className="atelier-invoice__unit">{unitLabel}</td>
                   <td className="is-num tabular-nums">{formatCurrency(unit)}</td>
                   <td className="is-num tabular-nums">{formatCurrency(unit * qty)}</td>
                 </tr>
@@ -370,42 +495,54 @@ const InvoiceDocument = ({
         </table>
       </div>
 
-      {/* Totals */}
-      <dl className="atelier-invoice__totals">
-        <div>
-          <dt>{t('checkout.subtotal')}</dt>
-          <dd className="tabular-nums">{formatCurrency(subtotalIdr)}</dd>
+      {/* Totals & Terbilang */}
+      <div className="atelier-invoice__summary-grid">
+        <div className="atelier-invoice__terbilang">
+          <p className="atelier-invoice__section-label">Terbilang</p>
+          <p className="atelier-invoice__terbilang-text">{terbilangIdr(totalIdr)}</p>
         </div>
-        <div>
-          <dt>
-            {t('checkout.shipping')}
-            {shippingZoneName ? ` (${shippingZoneName})` : ''}
-          </dt>
-          <dd className="tabular-nums">{formatCurrency(shippingIdr)}</dd>
-        </div>
-        {discountIdr > 0 && (
+
+        <dl className="atelier-invoice__totals">
+          <div>
+            <dt>{t('checkout.subtotal')}</dt>
+            <dd className="tabular-nums">{formatCurrency(subtotalIdr)}</dd>
+          </div>
           <div>
             <dt>{t('checkout.discount')}</dt>
-            <dd className="tabular-nums">-{formatCurrency(discountIdr)}</dd>
+            <dd className="tabular-nums">
+              {discountIdr > 0 ? `-${formatCurrency(discountIdr)}` : formatCurrency(0)}
+            </dd>
           </div>
-        )}
-        {taxMode === 'excluded' && (
           <div>
-            <dt>{t('checkout.taxLine', { rate: settings?.tax?.rate_percent ?? 11 })}</dt>
-            <dd className="tabular-nums">{formatCurrency(taxIdr)}</dd>
+            <dt>
+              {t('checkout.shipping')}
+              {shippingZoneName ? ` (${shippingZoneName})` : ''}
+            </dt>
+            <dd className="tabular-nums">{formatCurrency(shippingIdr)}</dd>
           </div>
-        )}
-        <div className="is-grand">
-          <dt>{t('invoice.grandTotal')}</dt>
-          <dd className="tabular-nums">{formatCurrency(totalIdr)}</dd>
-        </div>
-        {taxMode === 'included' && (
-          <p className="atelier-invoice__tax-note">
-            {t('checkout.taxIncludedNote')}
-            {taxIdr > 0 ? ` (${formatCurrency(taxIdr)})` : ''}
-          </p>
-        )}
-      </dl>
+          {taxInfo.mode === 'excluded' ? (
+            <div>
+              <dt>{t('checkout.taxLine', { rate: taxInfo.ratePercent })}</dt>
+              <dd className="tabular-nums">{formatCurrency(taxInfo.ppnIdr)}</dd>
+            </div>
+          ) : taxInfo.mode === 'included' ? (
+            <div>
+              <dt>DPP (sebelum PPN {taxInfo.ratePercent}%)</dt>
+              <dd className="tabular-nums">{formatCurrency(taxInfo.dppIdr)}</dd>
+            </div>
+          ) : null}
+          <div className="is-grand">
+            <dt>{t('invoice.grandTotal')}</dt>
+            <dd className="tabular-nums">{formatCurrency(totalIdr)}</dd>
+          </div>
+          {taxInfo.mode === 'included' ? (
+            <p className="atelier-invoice__tax-note">
+              {t('checkout.taxIncludedNote')}
+              {taxInfo.ppnIdr > 0 ? ` (${formatCurrency(taxInfo.ppnIdr)})` : ''}
+            </p>
+          ) : null}
+        </dl>
+      </div>
 
       {/* Interactive Payment Instructions (QRIS & Bank Transfer) */}
       {status === 'pending_payment' && (
@@ -536,6 +673,22 @@ const InvoiceDocument = ({
             </div>
           )}
 
+          {/* Transfer News Callout */}
+          <div className="atelier-invoice__ref-note">
+            <p>
+              <strong>*Harap cantumkan nomor invoice pada berita transfer:</strong>{' '}
+              <code className="tabular-nums">{invoiceNo}</code>
+            </p>
+            <button
+              type="button"
+              className="atelier-invoice__copy-btn no-print"
+              onClick={() => copyValue('inv-ref', invoiceNo)}
+            >
+              <Icon name={copiedKey === 'inv-ref' ? 'check' : 'copy'} size={14} />
+              <span>{copiedKey === 'inv-ref' ? t('invoice.copied') : 'Salin No. Invoice'}</span>
+            </button>
+          </div>
+
           <p className="atelier-invoice__demo-note">{t('invoice.verificationNote')}</p>
 
           {/* Manual Payment Proof Confirmation */}
@@ -644,11 +797,56 @@ const InvoiceDocument = ({
         </section>
       )}
 
+      {/* Statutory e-Meterai Notice */}
+      {needsEMeterai ? (
+        <aside className="atelier-invoice__meterai" role="note">
+          <strong>Catatan Bea Meterai (UU No. 10/2020)</strong>
+          <p>
+            Nilai transaksi mencapai Rp 5.000.000 atau lebih. Untuk keperluan administrasi
+            korporasi atau dokumen tanda terima resmi, bubuhkan e-Meterai Rp 10.000 sesuai
+            ketentuan bea meterai yang berlaku.
+          </p>
+        </aside>
+      ) : null}
+
+      {/* Formal Signature, Seal & Document Distinction */}
+      <section className="atelier-invoice__signoff" aria-label="Pengesahan dokumen">
+        <p className="atelier-invoice__footnote">
+          Dokumen elektronik resmi {business.name}. PO diterbitkan pembeli untuk memesan,
+          Invoice diterbitkan penjual untuk menagih, dan Kwitansi diterbitkan setelah
+          pembayaran lunas.
+        </p>
+
+        <div className="atelier-invoice__sig">
+          <p className="atelier-invoice__sig-salutation">Hormat kami,</p>
+          <div className={`atelier-invoice__seal${isPaid ? ' is-paid' : ''}`} aria-hidden="true">
+            <span>{isPaid ? 'LUNAS' : 'ATELIER'}</span>
+            <small>JANOER KOENING</small>
+          </div>
+          <p className="atelier-invoice__sig-name">{business.name}</p>
+          <p className="atelier-invoice__sig-role">Divisi Keuangan &amp; Verifikasi Atelier</p>
+        </div>
+      </section>
+
+      {pdfError ? (
+        <p className="atelier-invoice__proof-error no-print" role="alert" style={{ marginTop: '1rem' }}>
+          {pdfError}
+        </p>
+      ) : null}
+
       {/* Action Bar (hidden when printing) */}
       <footer className="atelier-invoice__actions no-print">
         <button
           type="button"
           className="atelier-invoice__action-primary"
+          onClick={handleDownloadPdf}
+          disabled={isExportingPdf}
+        >
+          <span>{isExportingPdf ? 'Menyiapkan PDF...' : 'Unduh PDF'}</span>
+        </button>
+        <button
+          type="button"
+          className="atelier-invoice__action-outline"
           onClick={handlePrint}
         >
           <span>{t('invoice.printPdf')}</span>
@@ -682,8 +880,14 @@ InvoiceDocument.propTypes = {
   status: PropTypes.string,
   createdAt: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
   expiresAt: PropTypes.string,
+  paidAt: PropTypes.string,
   customer: PropTypes.object,
   address: PropTypes.object,
+  b2b: PropTypes.shape({
+    companyName: PropTypes.string,
+    buyerNpwp: PropTypes.string,
+    poNumber: PropTypes.string,
+  }),
   shippingZoneName: PropTypes.string,
   items: PropTypes.array,
   totals: PropTypes.object,

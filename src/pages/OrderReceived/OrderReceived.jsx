@@ -74,8 +74,10 @@ const OrderReceived = () => {
           status={order.status}
           createdAt={receipt.createdAt || order.created_at}
           expiresAt={order.expires_at}
+          paidAt={order.paid_at}
           customer={receipt.customer || { email: receipt.email }}
           address={receipt.address}
+          b2b={receipt.b2b}
           shippingZoneName={receipt.shippingZoneName}
           items={items}
           totals={order.totals}

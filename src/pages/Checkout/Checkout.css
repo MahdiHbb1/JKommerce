@@ -675,6 +675,25 @@
   margin-top: 0.35rem;
 }
 
+/* Optional B2B Invoice Fields */
+.checkout-b2b {
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--color-line);
+}
+
+.checkout-b2b__fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem 1.25rem;
+  margin-top: 0.9rem;
+}
+
+@media (max-width: 620px) {
+  .checkout-b2b__fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* Complimentary Gift Wrap */
 .checkout-gift__head {
   align-items: center;

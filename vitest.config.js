@@ -7,6 +7,9 @@ export default defineConfig({
     pool: 'threads',
     environment: 'jsdom',
     globals: true,
+    env: {
+      VITE_TURNSTILE_SITE_KEY: '',
+    },
     setupFiles: ['./src/test/setup.js'],
     include: [
       'src/**/*.{test,spec}.{js,jsx}',
