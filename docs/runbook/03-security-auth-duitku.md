@@ -55,6 +55,8 @@ Keduanya sama-sama berbasis **PostgreSQL**. Untuk Janoer Koening saat ini, **tet
 
 ## 4. Duitku Sandbox & Hardening Edge Functions
 
+> **Status saat ini (2026-12-26):** Pendaftaran merchant baru di Duitku sedang ditangguhkan/suspend dari sisi penyedia. Alur aktif produksi sementara menggunakan **EMVCo QRIS SVG + Transfer Bank Manual (BCA/Mandiri/BNI) + Form Konfirmasi Bukti Pembayaran**. Seluruh handler Duitku & Xendit tetap siap diaktifkan begitu akun merchant tersedia.
+
 Perbaikan keamanan yang sudah diterapkan:
 - `supabase/functions/create-invoice/index.ts`: CORS ketat (tanpa `*`), rate limit per IP, wajib cocok `order_number` + `email`, dan selalu membaca `total_idr` dari `public.orders` (bukan nominal dari browser).
 - `supabase/functions/xendit-webhook/index.ts`: gagal tertutup bila token kosong, verifikasi token constant-time, cek kecocokan nominal, panggil RPC atomik `commit_order_stock` / `release_order_stock`, isi `paid_at`, dan catat `order_events`.
