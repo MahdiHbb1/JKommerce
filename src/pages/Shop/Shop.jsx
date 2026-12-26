@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useCart } from '../../context/CartContext';
 import { useToast } from '../../context/ToastContext';
 import { useTranslation } from '../../hooks/useTranslation';
@@ -9,9 +9,11 @@ import ProductFilter from '../../components/ProductFilter/ProductFilter';
 import Pagination from '../../components/Pagination/Pagination';
 import { ProductGridSkeleton } from '../../components/Skeleton/Skeleton';
 import Button from '../../components/ui/Button';
+import Icon from '../../components/ui/Icon';
 import PageMeta from '../../components/Seo/PageMeta';
 import { fetchProducts } from '../../lib/db/catalog';
 import { toCardProduct } from '../../lib/db/presenters';
+import './Shop.css';
 
 const EMPTY_FILTERS = {
   categories: [],
@@ -19,28 +21,31 @@ const EMPTY_FILTERS = {
   priceRange: { min: null, max: null },
 };
 
+const QUICK_CATEGORIES = [
+  { value: '', labelKey: 'filter.allCategories' },
+  { value: 'Batik Tulis', labelKey: 'home.batikTulis' },
+  { value: 'Batik Cap', labelKey: 'home.batikCap' },
+  { value: 'Batik Printing', labelKey: 'home.batikPrinting' },
+];
+
 const Shop = () => {
   const { addToCart } = useCart();
   const { success } = useToast();
-  const { t } = useTranslation();
-  const [searchParams] = useSearchParams();
+  const { t, formatCurrency } = useTranslation();
+  const [searchParams, setSearchParams] = useSearchParams();
   const searchQuery = searchParams.get('search') || '';
   const categoryParam = searchParams.get('category') || '';
+  const patternParam = searchParams.get('pattern') || '';
   const [quickViewProduct, setQuickViewProduct] = useState(null);
+  const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
 
-  // Catalog state
   const [products, setProducts] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
 
-  // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(8);
-
-  // Filter state
   const [filters, setFilters] = useState(EMPTY_FILTERS);
-
-  // Sort state
   const [sortBy, setSortBy] = useState('featured');
 
   const loadProducts = useCallback(async () => {
@@ -61,11 +66,9 @@ const Shop = () => {
     loadProducts();
   }, [loadProducts]);
 
-  // Terapkan kategori dari tautan Home (?category=Batik Tulis).
+  // Apply category query param from Home/Header/Footer links.
   useEffect(() => {
-    if (!categoryParam) {
-      return;
-    }
+    if (!categoryParam) return;
     setFilters((prev) =>
       prev.categories.includes(categoryParam)
         ? prev
@@ -73,7 +76,16 @@ const Shop = () => {
     );
   }, [categoryParam]);
 
-  // Jumlah produk per kategori/motif untuk panel filter.
+  // Apply pattern query param from Home's interactive Motif Archive.
+  useEffect(() => {
+    if (!patternParam) return;
+    setFilters((prev) =>
+      prev.patterns.includes(patternParam)
+        ? prev
+        : { ...prev, patterns: [...prev.patterns, patternParam] },
+    );
+  }, [patternParam]);
+
   const productStats = useMemo(() => {
     const categoryCount = {};
     const patternCount = {};
@@ -88,48 +100,43 @@ const Shop = () => {
     return { categoryCount, patternCount };
   }, [products]);
 
-  // Apply filters and sorting
   const filteredProducts = useMemo(() => {
     let filtered = [...products];
 
-    // Apply search filter
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase();
-      filtered = filtered.filter(product =>
-        product.name.toLowerCase().includes(query) ||
-        product.category.toLowerCase().includes(query) ||
-        (product.pattern || '').toLowerCase().includes(query) ||
-        (product.description || '').toLowerCase().includes(query)
+      filtered = filtered.filter(
+        (product) =>
+          product.name.toLowerCase().includes(query) ||
+          product.category.toLowerCase().includes(query) ||
+          (product.pattern || '').toLowerCase().includes(query) ||
+          (product.description || '').toLowerCase().includes(query),
       );
     }
 
-    // Apply category filter
     if (filters.categories.length > 0) {
-      filtered = filtered.filter(product =>
-        filters.categories.includes(product.category)
+      filtered = filtered.filter((product) =>
+        filters.categories.includes(product.category),
       );
     }
 
-    // Apply pattern filter
     if (filters.patterns.length > 0) {
-      filtered = filtered.filter(product =>
-        filters.patterns.includes(product.pattern)
+      filtered = filtered.filter((product) =>
+        filters.patterns.includes(product.pattern),
       );
     }
 
-    // Apply price range filter
     if (filters.priceRange.min !== null && filters.priceRange.min !== '') {
-      filtered = filtered.filter(product =>
-        product.price >= Number(filters.priceRange.min)
+      filtered = filtered.filter(
+        (product) => product.price >= Number(filters.priceRange.min),
       );
     }
     if (filters.priceRange.max !== null && filters.priceRange.max !== '') {
-      filtered = filtered.filter(product =>
-        product.price <= Number(filters.priceRange.max)
+      filtered = filtered.filter(
+        (product) => product.price <= Number(filters.priceRange.max),
       );
     }
 
-    // Apply sorting
     switch (sortBy) {
       case 'price-asc':
         filtered.sort((a, b) => a.price - b.price);
@@ -148,7 +155,6 @@ const Shop = () => {
         break;
       case 'featured':
       default:
-        // Featured products first, then bestsellers
         filtered.sort((a, b) => {
           if (a.featured && !b.featured) return -1;
           if (!a.featured && b.featured) return 1;
@@ -162,52 +168,116 @@ const Shop = () => {
     return filtered;
   }, [products, filters, sortBy, searchQuery]);
 
-  // Paginate products
   const paginatedProducts = useMemo(() => {
     const startIndex = (currentPage - 1) * itemsPerPage;
-    const endIndex = startIndex + itemsPerPage;
-    return filteredProducts.slice(startIndex, endIndex);
+    return filteredProducts.slice(startIndex, startIndex + itemsPerPage);
   }, [filteredProducts, currentPage, itemsPerPage]);
 
   const totalPages = Math.ceil(filteredProducts.length / itemsPerPage);
 
-  // Reset to page 1 when filters change
   useEffect(() => {
     setCurrentPage(1);
   }, [filters, sortBy, searchQuery, itemsPerPage]);
 
-  // Scroll to top when search query changes
   useEffect(() => {
     if (searchQuery) {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   }, [searchQuery]);
 
+  const activeCategoryTab =
+    filters.categories.length === 1 ? filters.categories[0] : filters.categories.length === 0 ? '' : null;
+
+  const handleQuickCategory = (value) => {
+    setFilters((prev) => ({
+      ...prev,
+      categories: value ? [value] : [],
+    }));
+    const nextParams = new URLSearchParams(searchParams);
+    if (value) {
+      nextParams.set('category', value);
+    } else {
+      nextParams.delete('category');
+    }
+    setSearchParams(nextParams, { replace: true });
+  };
+
   const handleClearFilters = () => {
     setFilters(EMPTY_FILTERS);
     setSortBy('featured');
+    if (categoryParam || patternParam || searchQuery) {
+      setSearchParams({}, { replace: true });
+    }
   };
+
+  const activeChips = useMemo(() => {
+    const chips = [];
+    if (searchQuery.trim()) {
+      chips.push({
+        key: `search-${searchQuery}`,
+        label: `"${searchQuery}"`,
+        onRemove: () => {
+          const next = new URLSearchParams(searchParams);
+          next.delete('search');
+          setSearchParams(next, { replace: true });
+        },
+      });
+    }
+    filters.categories.forEach((cat) => {
+      chips.push({
+        key: `cat-${cat}`,
+        label: cat,
+        onRemove: () =>
+          setFilters((prev) => ({
+            ...prev,
+            categories: prev.categories.filter((c) => c !== cat),
+          })),
+      });
+    });
+    filters.patterns.forEach((pat) => {
+      chips.push({
+        key: `pat-${pat}`,
+        label: pat,
+        onRemove: () =>
+          setFilters((prev) => ({
+            ...prev,
+            patterns: prev.patterns.filter((p) => p !== pat),
+          })),
+      });
+    });
+    if (filters.priceRange.min != null) {
+      chips.push({
+        key: 'price-min',
+        label: `>= ${formatCurrency(filters.priceRange.min)}`,
+        onRemove: () =>
+          setFilters((prev) => ({
+            ...prev,
+            priceRange: { ...prev.priceRange, min: null },
+          })),
+      });
+    }
+    if (filters.priceRange.max != null) {
+      chips.push({
+        key: 'price-max',
+        label: `<= ${formatCurrency(filters.priceRange.max)}`,
+        onRemove: () =>
+          setFilters((prev) => ({
+            ...prev,
+            priceRange: { ...prev.priceRange, max: null },
+          })),
+      });
+    }
+    return chips;
+  }, [filters, searchQuery, searchParams, setSearchParams, formatCurrency]);
 
   const handleAddToCart = (product) => {
     addToCart(product, 1);
     success(t('notifications.addedToCart', { name: product.name }));
   };
 
-  const handleQuickView = (product) => {
-    setQuickViewProduct(product);
-  };
-
-  const closeQuickView = () => {
-    setQuickViewProduct(null);
-  };
-
   const handlePageChange = (page) => {
     setCurrentPage(page);
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const handleItemsPerPageChange = (items) => {
-    setItemsPerPage(items);
   };
 
   const renderCatalog = () => {
@@ -217,17 +287,10 @@ const Shop = () => {
 
     if (loadError) {
       return (
-        <div
-          role="alert"
-          className="text-center py-16 bg-white rounded-lg shadow-sm"
-        >
-          <h3 className="text-xl font-semibold text-gray-900 mb-2">
-            {t('shop.loadError')}
-          </h3>
-          <p className="text-gray-600 mb-6">
-            {t('shop.loadErrorHint')}
-          </p>
-          <Button variant="primary" size="large" onClick={loadProducts}>
+        <div role="alert" className="shop-state">
+          <h2>{t('shop.loadError')}</h2>
+          <p>{t('shop.loadErrorHint')}</p>
+          <Button variant="primary" size="lg" onClick={loadProducts}>
             {t('common.retry')}
           </Button>
         </div>
@@ -236,35 +299,22 @@ const Shop = () => {
 
     if (products.length === 0) {
       return (
-        <div className="text-center py-16 bg-white rounded-lg shadow-sm">
-          <h3 className="text-xl font-semibold text-gray-900 mb-2">
-            {t('shop.emptyTitle')}
-          </h3>
-          <p className="text-gray-600">
-            {t('shop.emptyBody')}
-          </p>
+        <div className="shop-state">
+          <h2>{t('shop.emptyTitle')}</h2>
+          <p>{t('shop.emptyBody')}</p>
         </div>
       );
     }
 
     if (paginatedProducts.length === 0) {
       return (
-        <div className="text-center py-16 bg-white rounded-lg shadow-sm">
-          <svg
-            className="w-24 h-24 mx-auto text-gray-300 mb-4"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
-          </svg>
-          <h3 className="text-xl font-semibold text-gray-900 mb-2">
-            {t('search.noProducts')}
-          </h3>
-          <p className="text-gray-600 mb-6">
-            {t('search.tryAdjusting')}
-          </p>
-          <Button variant="primary" size="large" onClick={handleClearFilters}>
+        <div className="shop-state">
+          <span className="shop-state__icon">
+            <Icon name="bagOpen" size={26} />
+          </span>
+          <h2>{t('search.noProducts')}</h2>
+          <p>{t('search.tryAdjusting')}</p>
+          <Button variant="primary" size="lg" onClick={handleClearFilters}>
             {t('filter.clearAll')}
           </Button>
         </div>
@@ -276,19 +326,18 @@ const Shop = () => {
         <ProductGrid
           products={paginatedProducts}
           onAddToCart={handleAddToCart}
-          onQuickView={handleQuickView}
+          onQuickView={setQuickViewProduct}
         />
 
-        {/* Pagination */}
         {totalPages > 1 && (
-          <div className="mt-8">
+          <div className="mt-10">
             <Pagination
               currentPage={currentPage}
               totalPages={totalPages}
               itemsPerPage={itemsPerPage}
               totalItems={filteredProducts.length}
               onPageChange={handlePageChange}
-              onItemsPerPageChange={handleItemsPerPageChange}
+              onItemsPerPageChange={setItemsPerPage}
             />
           </div>
         )}
@@ -297,40 +346,80 @@ const Shop = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <PageMeta
-        title={t('shop.title')}
-        description={t('shop.description')}
-      />
-      <div className="container mx-auto px-4 py-8">
-        {/* Page Header */}
-        <div className="mb-8">
-          <h1 className="text-4xl font-bold text-gray-900 mb-3">
-            {t('shop.title')}
-          </h1>
+    <div className="shop-page">
+      <PageMeta title={t('shop.title')} description={t('shop.description')} />
+
+      <header className="shop-header">
+        <div className="container-custom">
+          <nav aria-label="Breadcrumb" className="shop-breadcrumb">
+            <Link to="/">{t('nav.home')}</Link>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">{t('nav.shop')}</span>
+          </nav>
+
+          <h1 className="shop-title">{t('shop.title')}</h1>
+
           {searchQuery ? (
-            <div className="space-y-1">
-              <p className="text-lg text-gray-600">
-                {t('search.resultsFor')} "<strong className="text-[var(--color-gold)]">{searchQuery}</strong>"
+            <div className="shop-search-summary">
+              <p>
+                {t('search.resultsFor')} &ldquo;
+                <strong>{searchQuery}</strong>&rdquo;
               </p>
-              <p className="text-sm text-gray-500">
-                {filteredProducts.length > 0 
+              <p className="shop-search-count">
+                {filteredProducts.length > 0
                   ? t('search.found', { count: filteredProducts.length })
-                  : t('search.noResults')
-                }
+                  : t('search.noResults')}
               </p>
             </div>
           ) : (
-            <p className="text-lg text-gray-600">
-              {t('shop.description')}
-            </p>
+            <p className="shop-subtitle">{t('shop.description')}</p>
           )}
-        </div>
 
-        {/* Main Content with Filters */}
-        <div className="flex flex-col lg:flex-row gap-8">
-          {/* Filter Sidebar */}
-          <aside className="lg:w-64 flex-shrink-0">
+          {/* Quick technique tabs */}
+          <div className="shop-tabs" role="tablist" aria-label={t('filter.category')}>
+            {QUICK_CATEGORIES.map((cat) => {
+              const isSelected = activeCategoryTab === cat.value;
+              return (
+                <button
+                  key={cat.value || 'all'}
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
+                  onClick={() => handleQuickCategory(cat.value)}
+                  className={`shop-tab${isSelected ? ' is-active' : ''}`}
+                >
+                  {t(cat.labelKey)}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </header>
+
+      <div className="container-custom shop-body">
+        <div className="shop-layout">
+          {/* Mobile filter toggle */}
+          <div className="lg:hidden">
+            <button
+              type="button"
+              onClick={() => setIsMobileFiltersOpen((prev) => !prev)}
+              aria-expanded={isMobileFiltersOpen}
+              aria-controls="shop-filter-panel"
+              className="shop-mobile-filter-btn"
+            >
+              <Icon name="filter" size={18} />
+              <span>{t('filter.toggleFilters')}</span>
+              {activeChips.length > 0 && (
+                <span className="shop-mobile-filter-count">{activeChips.length}</span>
+              )}
+            </button>
+          </div>
+
+          {/* Keep ProductFilter mounted so desktop & test queries always see checkboxes */}
+          <aside
+            id="shop-filter-panel"
+            className={`shop-sidebar ${isMobileFiltersOpen ? 'block' : 'hidden lg:block'}`}
+          >
             <ProductFilter
               filters={filters}
               onFilterChange={setFilters}
@@ -339,24 +428,28 @@ const Shop = () => {
             />
           </aside>
 
-          {/* Product Grid */}
-          <div className="flex-1">
+          <div className="shop-main">
             {/* Toolbar */}
-            <div className="mb-6 flex items-center justify-between bg-white p-4 rounded-lg shadow-sm">
-              <div className="text-sm text-gray-600">
-                {t('pagination.showing', { shown: paginatedProducts.length, total: filteredProducts.length })}
+            <div className="shop-toolbar liquid-glass-light">
+              <div className="text-sm tabular-nums text-[var(--color-ink-soft)]">
+                {t('pagination.showing', {
+                  shown: paginatedProducts.length,
+                  total: filteredProducts.length,
+                })}
               </div>
-              
-              {/* Sort Dropdown */}
-              <div className="flex items-center gap-3">
-                <label htmlFor="sort" className="text-sm font-medium text-gray-700">
+
+              <div className="flex items-center gap-2.5">
+                <label
+                  htmlFor="sort"
+                  className="text-sm font-medium text-[var(--color-ink-soft)]"
+                >
                   {t('sort.sortBy')}:
                 </label>
                 <select
                   id="sort"
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value)}
-                  className="px-4 py-2 min-h-11 border border-[var(--color-ink-faint)] rounded-[var(--radius-sm)] bg-[var(--color-paper-raised)] text-[var(--color-ink)] text-sm focus:ring-2 focus:ring-[var(--color-gold)] focus:border-[var(--color-gold)]"
+                  className="min-h-[44px] rounded-[var(--radius-sm)] border border-[var(--color-line-strong)] bg-[var(--color-paper-raised)] px-3.5 py-2 text-sm text-[var(--color-ink)] focus:border-[var(--color-gold-deep)] focus:outline-none focus:ring-2 focus:ring-[var(--color-gold-deep)]/20"
                 >
                   <option value="featured">{t('sort.featured')}</option>
                   <option value="newest">{t('sort.newest')}</option>
@@ -368,15 +461,38 @@ const Shop = () => {
               </div>
             </div>
 
-            {/* Products */}
+            {/* Active filter chips */}
+            {activeChips.length > 0 && (
+              <div className="shop-chips" aria-label={t('filter.activeFilters')}>
+                {activeChips.map((chip) => (
+                  <button
+                    key={chip.key}
+                    type="button"
+                    onClick={chip.onRemove}
+                    className="shop-chip"
+                    aria-label={t('filter.removeFilter', { label: chip.label })}
+                  >
+                    <span>{chip.label}</span>
+                    <Icon name="close" size={14} />
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={handleClearFilters}
+                  className="shop-chip-clear"
+                >
+                  {t('filter.clearAll')}
+                </button>
+              </div>
+            )}
+
             {renderCatalog()}
           </div>
         </div>
       </div>
 
-      {/* QuickView Modal */}
       {quickViewProduct && (
-        <QuickView product={quickViewProduct} onClose={closeQuickView} />
+        <QuickView product={quickViewProduct} onClose={() => setQuickViewProduct(null)} />
       )}
     </div>
   );

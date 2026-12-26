@@ -169,6 +169,32 @@ describe('ProductDetail berbasis varian', () => {
     expect(await screen.findByText('SHOP PAGE')).toBeInTheDocument();
   });
 
+  it('memperbarui preview warna aktif saat memilih varian warna lain', async () => {
+    fetchProductBySlug.mockResolvedValue({
+      ...baseProduct,
+      variants: [
+        ...baseProduct.variants,
+        {
+          id: 'variant-m-ivory',
+          sku: 'JK-PARANG-M-IVORY',
+          size: 'M',
+          color: 'Antique Ivory',
+          is_active: true,
+          stock_available: 4,
+        },
+      ],
+    });
+    fetchProducts.mockResolvedValue([]);
+
+    renderDetail();
+    await screen.findByRole('heading', { name: 'Parang Heritage' });
+
+    const ivoryBtn = screen.getByRole('button', { name: /Antique Ivory/i });
+    expect(ivoryBtn).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(ivoryBtn);
+    expect(ivoryBtn).toHaveAttribute('aria-pressed', 'true');
+  });
+
   it('menampilkan pesan error dan bisa mencoba lagi', async () => {
     fetchProductBySlug
       .mockRejectedValueOnce(new Error('jaringan putus'))

@@ -1,12 +1,15 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { formatPrice } from '../../data/products';
+import { getColorPreview } from '../../lib/colorPreview';
 import { useWishlist } from '../../context/WishlistContext';
 import { useTranslation } from '../../hooks/useTranslation';
 import Icon from '../ui/Icon';
+import './ProductCard.css';
 
 const ProductCard = ({ product, onAddToCart, onQuickView }) => {
   const [imageError, setImageError] = useState(false);
+  const [secondaryError, setSecondaryError] = useState(false);
   const { isInWishlist, toggleWishlist } = useWishlist();
   const { t } = useTranslation();
 
@@ -23,16 +26,18 @@ const ProductCard = ({ product, onAddToCart, onQuickView }) => {
   } = product;
 
   const imageSrc = images?.[0];
+  const secondarySrc = images?.[1];
   const productPath = `/product/${slug || id}`;
   const isOutOfStock = stock === 0;
   const inWishlist = isInWishlist(id);
   const hasImage = Boolean(imageSrc) && !imageError;
+  const hasSecondary = Boolean(secondarySrc) && !secondaryError && hasImage;
 
   const controlClass =
-    'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-[var(--color-line)] bg-[var(--color-paper-raised)] text-[var(--color-ink-soft)] shadow-[var(--shadow-lift)] transition-colors duration-200 hover:border-[var(--color-line-strong)] hover:text-[var(--color-brown-ink)]';
+    'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-[var(--color-ink)] transition-[color,background-color,transform] duration-150 ease-[var(--ease-out)] hover:bg-[rgba(255,255,255,0.65)] active:scale-[0.94]';
 
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-[var(--radius-sm)] border border-[var(--color-line)] bg-[var(--color-paper-raised)] transition-colors duration-200 hover:border-[var(--color-line-strong)]">
+    <article className="editorial-card group flex h-full flex-col overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-line)] bg-[var(--color-paper-raised)] transition-[border-color,box-shadow] duration-250 hover:border-[var(--color-line-strong)] hover:shadow-[var(--shadow-lift)]">
       <div className="relative aspect-[3/4] overflow-hidden bg-[var(--color-paper-deep)]">
         <Link
           to={productPath}
@@ -40,13 +45,30 @@ const ProductCard = ({ product, onAddToCart, onQuickView }) => {
           aria-label={`${t('product.viewDetails')}: ${name}`}
         >
           {hasImage ? (
-            <img
-              src={imageSrc}
-              alt={name}
-              className="h-full w-full object-cover transition-transform duration-500 ease-[var(--ease-out)] group-hover:scale-[1.03]"
-              loading="lazy"
-              onError={() => setImageError(true)}
-            />
+            <>
+              <img
+                src={imageSrc}
+                alt={name}
+                width={600}
+                height={800}
+                loading="lazy"
+                className="editorial-card__img-primary h-full w-full object-cover"
+                onError={() => setImageError(true)}
+              />
+              {hasSecondary && (
+                <img
+                  src={secondarySrc}
+                  alt=""
+                  aria-hidden="true"
+                  width={600}
+                  height={800}
+                  loading="lazy"
+                  className="editorial-card__img-secondary pointer-events-none absolute inset-0 h-full w-full object-cover object-top"
+                  onError={() => setSecondaryError(true)}
+                />
+              )}
+              <span className="editorial-card__sheen pointer-events-none absolute inset-0" aria-hidden="true" />
+            </>
           ) : (
             <span className="flex h-full flex-col items-center justify-center gap-2 px-4 text-center text-[var(--color-ink-soft)]">
               <Icon name="imageOff" size={28} />
@@ -57,23 +79,26 @@ const ProductCard = ({ product, onAddToCart, onQuickView }) => {
           )}
         </Link>
 
-        <div className="pointer-events-none absolute left-3 top-3 z-20">
-          {pattern && (
-            <span className="inline-flex items-center rounded-[var(--radius-xs)] border border-[var(--color-line-strong)] bg-[var(--color-paper-raised)] px-2.5 py-1 text-xs font-medium text-[var(--color-ink)]">
-              {pattern}
-            </span>
-          )}
-        </div>
+        {(pattern || featured) && (
+          <div className="pointer-events-none absolute inset-x-3 top-3 z-20 flex flex-wrap items-start justify-between gap-1.5">
+            {pattern ? (
+              <span className="liquid-glass-light inline-flex max-w-full items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold leading-tight text-[var(--color-ink)]">
+                {pattern}
+              </span>
+            ) : (
+              <span />
+            )}
 
-        {featured && (
-          <div className="pointer-events-none absolute right-3 top-3 z-20">
-            <span className="inline-flex items-center rounded-[var(--radius-xs)] border border-[var(--color-gold)] bg-[var(--color-paper-raised)] px-2.5 py-1 text-xs font-medium text-[var(--color-gold)]">
-              {t('product.featured')}
-            </span>
+            {featured && (
+              <span className="liquid-glass-dark inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold leading-tight text-[var(--color-gold-on-dark)]">
+                {t('product.featured')}
+              </span>
+            )}
           </div>
         )}
 
-        <div className="absolute inset-x-3 bottom-3 z-20 flex justify-end gap-2">
+        {/* Floating Liquid Glass Quick-Action Pill */}
+        <div className="absolute bottom-3 right-3 z-20 inline-flex items-center gap-0.5 rounded-full p-0.5 liquid-glass-light">
           {onQuickView && (
             <button
               type="button"
@@ -81,7 +106,7 @@ const ProductCard = ({ product, onAddToCart, onQuickView }) => {
               className={controlClass}
               aria-label={t('product.quickView')}
             >
-              <Icon name="quickView" size={20} />
+              <Icon name="quickView" size={18} />
             </button>
           )}
 
@@ -98,51 +123,76 @@ const ProductCard = ({ product, onAddToCart, onQuickView }) => {
             }
             aria-pressed={inWishlist}
           >
-            <Icon name="heart" size={20} weight={inWishlist ? 'fill' : 'regular'} />
+            <Icon name="heart" size={18} weight={inWishlist ? 'fill' : 'regular'} />
           </button>
         </div>
 
         {isOutOfStock && (
-          <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-[rgba(28,25,23,0.72)]">
-            <span className="text-sm font-semibold text-[var(--color-paper)]">
+          <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-[rgba(18,14,11,0.68)]">
+            <span className="liquid-glass-dark rounded-full px-3.5 py-1.5 text-xs font-semibold text-[var(--color-ink-on-dark)]">
               {t('product.outOfStock')}
             </span>
           </div>
         )}
       </div>
 
-      <div className="flex flex-1 flex-col p-4">
-        <p className="text-xs font-medium text-[var(--color-ink-faint)]">
-          {category}
-        </p>
+      <div className="flex flex-1 flex-col p-4 sm:p-5">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-[11px] font-semibold tracking-[0.04em] text-[var(--color-gold-deep)]">
+            {category}
+          </p>
+          {Array.isArray(product.colors) && product.colors.length > 0 && (
+            <div
+              className="flex items-center gap-1"
+              aria-label={t('product.color')}
+              title={product.colors.join(', ')}
+            >
+              {product.colors.slice(0, 4).map((color) => {
+                const preview = getColorPreview(color);
+                return (
+                  <span
+                    key={color}
+                    className="h-3 w-3 rounded-full border border-[var(--color-line-strong)]"
+                    style={{
+                      background: `linear-gradient(135deg, ${preview.swatch} 55%, ${preview.accent} 55%)`,
+                    }}
+                    title={color}
+                  />
+                );
+              })}
+            </div>
+          )}
+        </div>
 
-        <h3 className="mt-1 font-serif text-lg leading-snug text-[var(--color-ink)]">
+        <h3 className="mt-1.5 font-serif text-lg leading-snug text-[var(--color-brown-ink)]">
           <Link
             to={productPath}
-            className="underline-offset-4 transition-colors duration-200 hover:text-[var(--color-gold)] hover:underline"
+            className="underline-offset-4 transition-colors duration-150 hover:text-[var(--color-gold-deep)] hover:underline"
           >
             {name}
           </Link>
         </h3>
 
         <div className="mt-auto pt-4">
-          <p className="text-lg font-semibold tabular-nums text-[var(--color-brown-ink)]">
-            {formatPrice(price)}
-          </p>
-          <p className="mt-0.5 text-xs text-[var(--color-ink-soft)]">
-            {isOutOfStock
-              ? t('product.outOfStock')
-              : t('product.stockAvailable', { stock })}
-          </p>
+          <div className="flex items-baseline justify-between gap-2 border-t border-[var(--color-line)] pt-3">
+            <p className="text-base font-semibold tabular-nums text-[var(--color-brown-ink)] sm:text-lg">
+              {formatPrice(price)}
+            </p>
+            <p className="text-xs tabular-nums text-[var(--color-ink-soft)]">
+              {isOutOfStock
+                ? t('product.outOfStock')
+                : t('product.stockAvailable', { stock })}
+            </p>
+          </div>
 
           <button
             type="button"
             onClick={() => onAddToCart?.(product)}
             disabled={isOutOfStock}
-            className="mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[var(--radius-sm)] border border-[var(--color-brown-ink)] bg-[var(--color-brown-ink)] px-4 text-sm font-semibold text-[var(--color-paper)] transition-colors duration-200 enabled:hover:border-[var(--color-brown-deep)] enabled:hover:bg-[var(--color-brown-deep)] disabled:cursor-not-allowed disabled:border-[var(--color-line-strong)] disabled:bg-[var(--color-paper-deep)] disabled:text-[var(--color-ink-soft)]"
+            className="mt-3.5 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-[var(--color-brown-ink)] bg-[var(--color-brown-ink)] px-4 text-sm font-semibold text-[var(--color-paper)] transition-[background-color,border-color,color,transform] duration-150 ease-[var(--ease-out)] enabled:hover:border-[var(--color-brown-deep)] enabled:hover:bg-[var(--color-brown-deep)] active:enabled:scale-[0.98] disabled:cursor-not-allowed disabled:border-[var(--color-line-strong)] disabled:bg-[var(--color-paper-deep)] disabled:text-[var(--color-ink-soft)]"
           >
-            <Icon name="bag" size={18} />
-            {isOutOfStock ? t('product.outOfStock') : t('product.addToCart')}
+            <Icon name="bag" size={16} />
+            <span>{isOutOfStock ? t('product.outOfStock') : t('product.addToCart')}</span>
           </button>
         </div>
       </div>
