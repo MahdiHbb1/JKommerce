@@ -12,6 +12,8 @@ import { ProductDetailSkeleton } from '../../components/Skeleton/Skeleton';
 import PageMeta from '../../components/Seo/PageMeta';
 import Icon from '../../components/ui/Icon';
 import ClothTiltStage from '../../components/ClothStage/ClothTiltStage';
+import SizeGuideModal from '../../components/SizeGuide/SizeGuideModal';
+import CraftProvenanceCard from '../../components/Provenance/CraftProvenanceCard';
 import { getColorPreview } from '../../lib/colorPreview';
 import { fetchProductBySlug, fetchProducts } from '../../lib/db/catalog';
 import { toCardProduct } from '../../lib/db/presenters';
@@ -37,6 +39,7 @@ const ProductDetail = () => {
   const [quantity, setQuantity] = useState(1);
   const [relatedProducts, setRelatedProducts] = useState([]);
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
+  const [isSizeGuideOpen, setIsSizeGuideOpen] = useState(false);
 
   const lightboxCloseRef = useRef(null);
   const zoomTriggerRef = useRef(null);
@@ -408,9 +411,18 @@ const ProductDetail = () => {
             {/* Size Selector */}
             {sizes.length > 0 && (
               <div className="product-option">
-                <span id="pdp-size-label" className="option-label">
-                  {t('product.size')}: <strong>{selectedSize}</strong>
-                </span>
+                <div className="option-label-row">
+                  <span id="pdp-size-label" className="option-label">
+                    {t('product.size')}: <strong>{selectedSize}</strong>
+                  </span>
+                  <button
+                    type="button"
+                    className="size-guide-trigger"
+                    onClick={() => setIsSizeGuideOpen(true)}
+                  >
+                    Panduan Ukuran
+                  </button>
+                </div>
                 <div className="option-buttons" role="group" aria-labelledby="pdp-size-label">
                   {sizes.map((size) => (
                     <button
@@ -558,6 +570,9 @@ const ProductDetail = () => {
                 <span>{inWishlist ? t('wishlist.saved') : t('wishlist.save')}</span>
               </button>
             </div>
+
+            {/* Craft Provenance Passport */}
+            <CraftProvenanceCard product={product} />
 
             {/* Editorial Accordions */}
             <div className="pdp-accordions">
@@ -741,6 +756,30 @@ const ProductDetail = () => {
           )}
         </div>
       )}
+
+      {/* Mobile Sticky Quick Add Bar */}
+      <div className="pdp-sticky-bar liquid-glass-light" aria-label="Aksi cepat produk">
+        <div className="pdp-sticky-bar__meta">
+          <strong className="tabular-nums">{formatCurrency(product.price_idr)}</strong>
+          <span>
+            {[selectedSize, selectedColor].filter(Boolean).join(' · ')}
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={handleAddToCart}
+          disabled={!isAvailable}
+          aria-label={isAvailable ? 'Tambah cepat ke keranjang' : 'Varian habis'}
+          className="pdp-sticky-bar__btn"
+        >
+          {isAvailable ? 'Beli Cepat' : 'Habis'}
+        </button>
+      </div>
+
+      <SizeGuideModal
+        open={isSizeGuideOpen}
+        onClose={() => setIsSizeGuideOpen(false)}
+      />
     </div>
   );
 };

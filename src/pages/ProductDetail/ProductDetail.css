@@ -210,10 +210,46 @@
   gap: 0.6rem;
 }
 
+.option-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
 .option-label {
   font-size: var(--text-xs);
   font-weight: 600;
   color: var(--color-ink);
+}
+
+.size-guide-trigger {
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--color-brown-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--color-line-strong);
+  text-underline-offset: 0.25em;
+  cursor: pointer;
+  transition:
+    color 150ms var(--ease-out),
+    text-decoration-color 150ms var(--ease-out);
+}
+
+.size-guide-trigger:hover {
+  color: var(--color-gold-deep);
+  text-decoration-color: var(--color-gold-deep);
+}
+
+.size-guide-trigger:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 3px;
+  border-radius: 2px;
 }
 
 .option-label strong {
@@ -674,6 +710,11 @@
   right: 1.25rem;
 }
 
+/* Mobile Sticky Quick Add Bar */
+.pdp-sticky-bar {
+  display: none;
+}
+
 /* Responsive */
 @media (max-width: 960px) {
   .product-detail {
@@ -683,6 +724,72 @@
 
   .product-info {
     position: static;
+  }
+}
+
+@media (max-width: 900px) {
+  .product-detail-page {
+    padding-bottom: 9rem;
+  }
+
+  .pdp-sticky-bar {
+    position: fixed;
+    left: 0.75rem;
+    right: 0.75rem;
+    bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+    z-index: 35;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.85rem;
+    padding: 0.65rem 0.9rem;
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-lift);
+  }
+
+  .pdp-sticky-bar__meta {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    gap: 0.1rem;
+  }
+
+  .pdp-sticky-bar__meta strong {
+    font-size: var(--text-sm);
+    color: var(--color-brown-ink);
+  }
+
+  .pdp-sticky-bar__meta span {
+    font-size: 0.72rem;
+    color: var(--color-ink-soft);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .pdp-sticky-bar__btn {
+    flex-shrink: 0;
+    min-height: 44px;
+    padding: 0.55rem 1.05rem;
+    border: 1px solid var(--color-brown-ink);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-brown-ink);
+    color: var(--color-paper);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+      background-color 150ms var(--ease-out),
+      transform 120ms var(--ease-out);
+  }
+
+  .pdp-sticky-bar__btn:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  .pdp-sticky-bar__btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
   }
 }
 
