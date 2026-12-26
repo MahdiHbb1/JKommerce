@@ -1,0 +1,33 @@
+name: Feature Request
+description: Suggest an enhancement to the storefront, checkout flow, security, or developer experience.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Storefront & UI
+        - Catalog & PDP
+        - Cart & Checkout
+        - Auth & Security
+        - Payments & Invoice
+        - Performance & DX
+        - Documentation
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or opportunity
+      description: What user or developer need does this address?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe the behavior, UI interaction, or API contract you want to see.
+    validations:
+      required: true
