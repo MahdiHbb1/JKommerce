@@ -267,7 +267,7 @@ Security controls, supported versions, and private vulnerability disclosure inst
 - [x] Size guide modal (`cm` / `inci`), craft provenance passport, `Galeri` / `Editorial` toggle, Shop-the-Look, and complimentary gift wrap
 - [x] Connect custom domain (`https://www.janoerkoening.my.id`) via Cloudflare DNS & Vercel SSL
 - [x] Connect custom transactional SMTP (Resend) once sending domain is verified
-- [ ] Deploy hosted Supabase Edge Functions with scoped PAT (`edge_functions_write`)
+- [x] Deploy hosted Supabase Edge Functions with scoped PAT (`edge_functions_write`)
 - [ ] Enable automated gateway callbacks (Midtrans / Xendit, or Duitku once registration reopens)
 
 ---
