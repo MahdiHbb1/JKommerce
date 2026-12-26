@@ -16,6 +16,7 @@ const Wishlist = lazy(() => import('./pages/Wishlist/Wishlist'));
 const OrderHistory = lazy(() => import('./pages/OrderHistory/OrderHistory'));
 const OrderLookup = lazy(() => import('./pages/OrderLookup/OrderLookup'));
 const Account = lazy(() => import('./pages/Account/Account'));
+const ResetPassword = lazy(() => import('./pages/ResetPassword/ResetPassword'));
 const NotFound = lazy(() => import('./pages/NotFound/NotFound'));
 const Admin = lazy(() => import('./pages/Admin/Admin'));
 
@@ -47,6 +48,7 @@ function App() {
             <Route path="/orders" element={<OrderHistory />} />
             <Route path="/order-lookup" element={<OrderLookup />} />
             <Route path="/account" element={<Account />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>

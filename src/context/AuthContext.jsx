@@ -15,53 +15,64 @@ export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [session, setSession] = useState(null);
+  const [isRecoveryMode, setIsRecoveryMode] = useState(false);
 
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase) {
       setLoading(false);
-      return;
+      return undefined;
     }
 
-    // Get initial session
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setUser(session?.user ?? null);
+    supabase.auth.getSession().then(({ data: { session: initialSession } }) => {
+      setSession(initialSession);
+      setUser(initialSession?.user ?? null);
       setLoading(false);
     });
 
-    // Listen for auth changes
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
-      setUser(session?.user ?? null);
+    } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      setSession(nextSession);
+      setUser(nextSession?.user ?? null);
+      if (event === 'PASSWORD_RECOVERY') {
+        setIsRecoveryMode(true);
+      } else if (event === 'SIGNED_OUT') {
+        setIsRecoveryMode(false);
+      }
     });
 
     return () => subscription.unsubscribe();
   }, []);
 
-  const signUp = async (email, password) => {
+  const signUp = async (email, password, { captchaToken } = {}) => {
     if (!isSupabaseConfigured || !supabase) {
       throw new Error('Supabase is not configured');
     }
 
+    const origin =
+      typeof window !== 'undefined' ? window.location.origin : '';
     const { data, error } = await supabase.auth.signUp({
-      email,
+      email: email.trim(),
       password,
+      options: {
+        ...(origin ? { emailRedirectTo: `${origin}/account?verified=1` } : {}),
+        ...(captchaToken ? { captchaToken } : {}),
+      },
     });
 
     if (error) throw error;
     return data;
   };
 
-  const signIn = async (email, password) => {
+  const signIn = async (email, password, { captchaToken } = {}) => {
     if (!isSupabaseConfigured || !supabase) {
       throw new Error('Supabase is not configured');
     }
 
     const { data, error } = await supabase.auth.signInWithPassword({
-      email,
+      email: email.trim(),
       password,
+      ...(captchaToken ? { options: { captchaToken } } : {}),
     });
 
     if (error) throw error;
@@ -77,24 +88,65 @@ export const AuthProvider = ({ children }) => {
     if (error) throw error;
   };
 
-  const resetPassword = async (email) => {
+  const resendVerification = async (email, { captchaToken } = {}) => {
     if (!isSupabaseConfigured || !supabase) {
       throw new Error('Supabase is not configured');
     }
 
-    const { error } = await supabase.auth.resetPasswordForEmail(email);
+    const origin =
+      typeof window !== 'undefined' ? window.location.origin : '';
+    const { error } = await supabase.auth.resend({
+      type: 'signup',
+      email: email.trim(),
+      options: {
+        ...(origin ? { emailRedirectTo: `${origin}/account?verified=1` } : {}),
+        ...(captchaToken ? { captchaToken } : {}),
+      },
+    });
+
     if (error) throw error;
+  };
+
+  const resetPassword = async (email, { captchaToken } = {}) => {
+    if (!isSupabaseConfigured || !supabase) {
+      throw new Error('Supabase is not configured');
+    }
+
+    const origin =
+      typeof window !== 'undefined' ? window.location.origin : '';
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+      ...(origin ? { redirectTo: `${origin}/reset-password` } : {}),
+      ...(captchaToken ? { captchaToken } : {}),
+    });
+
+    if (error) throw error;
+  };
+
+  const updatePassword = async (newPassword) => {
+    if (!isSupabaseConfigured || !supabase) {
+      throw new Error('Supabase is not configured');
+    }
+
+    const { data, error } = await supabase.auth.updateUser({
+      password: newPassword,
+    });
+    if (error) throw error;
+    setIsRecoveryMode(false);
+    return data;
   };
 
   const value = {
     user,
     session,
     loading,
+    isRecoveryMode,
     isSupabaseConfigured,
     signUp,
     signIn,
     signOut,
+    resendVerification,
     resetPassword,
+    updatePassword,
   };
 
   return (

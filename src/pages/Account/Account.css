@@ -164,3 +164,119 @@
   display: flex;
   justify-content: center;
 }
+
+.auth-label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.auth-forgot-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--color-gold-deep);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.auth-forgot-link:hover {
+  color: var(--color-brown-ink);
+}
+
+.auth-helper {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  color: var(--color-ink-soft);
+}
+
+.auth-success {
+  margin: 0 0 1rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid #9ab8a0;
+  border-left: 3px solid #2d6a3e;
+  border-radius: 0;
+  background-color: #edf4ee;
+  color: #214e2e;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+.auth-notice {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 1.25rem;
+  border: 1px solid var(--color-line-strong);
+  border-left: 3px solid var(--color-gold-deep);
+  border-radius: 0;
+  background-color: var(--color-paper);
+}
+
+.auth-notice h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  color: var(--color-brown-ink);
+}
+
+.auth-notice p {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  color: var(--color-ink-soft);
+}
+
+.auth-notice__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+}
+
+.auth-badge {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 0.35rem;
+  padding: 0.15rem 0.55rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.7rem;
+  font-weight: 600;
+  border: 1px solid var(--color-line-strong);
+  background-color: var(--color-paper-deep);
+  color: var(--color-ink-soft);
+}
+
+.auth-badge.is-verified {
+  background-color: #edf4ee;
+  border-color: #9ab8a0;
+  color: #214e2e;
+}
+
+.password-rules {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.35rem 0.75rem;
+  font-size: 0.75rem;
+  color: var(--color-ink-faint);
+}
+
+.password-rules li::before {
+  content: '○ ';
+}
+
+.password-rules li.is-ok {
+  color: #214e2e;
+  font-weight: 600;
+}
+
+.password-rules li.is-ok::before {
+  content: '● ';
+}

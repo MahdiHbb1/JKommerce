@@ -5,10 +5,13 @@ import { useOrders } from '../../context/OrderContext';
 import { useTranslation } from '../../hooks/useTranslation';
 import Button from '../../components/Button/Button';
 import PageMeta from '../../components/Seo/PageMeta';
+import TurnstileWidget from '../../components/Security/TurnstileWidget';
 import {
   fetchPublicSettings,
   fetchShippingZones,
 } from '../../lib/db/catalog.js';
+
+const TURNSTILE_ENABLED = Boolean(import.meta.env.VITE_TURNSTILE_SITE_KEY);
 import { getColorPreview } from '../../lib/colorPreview';
 import { saveOrderReceipt } from '../../lib/receiptStore';
 import { computeTotals } from '../../../supabase/functions/_shared/pricing';
@@ -93,6 +96,8 @@ const Checkout = () => {
   const [paymentChannel, setPaymentChannel] = useState('qris'); // 'qris' | 'bank_transfer'
   const [selectedBankCode, setSelectedBankCode] = useState('BCA');
   const [consent, setConsent] = useState({ tos: false, privacy: false });
+  const [captchaToken, setCaptchaToken] = useState('');
+  const [captchaResetKey, setCaptchaResetKey] = useState(0);
   const [submitError, setSubmitError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSummaryExpanded, setIsSummaryExpanded] = useState(false);
@@ -216,6 +221,7 @@ const Checkout = () => {
     Boolean(totals) &&
     consent.tos &&
     consent.privacy &&
+    (!TURNSTILE_ENABLED || Boolean(captchaToken)) &&
     !isSubmitting;
 
   const handleFieldChange = (event) => {
@@ -393,6 +399,8 @@ const Checkout = () => {
     } catch (error) {
       console.error('Checkout: create-order gagal', error);
       setSubmitError(submitErrorMessage(error));
+      setCaptchaToken('');
+      setCaptchaResetKey((k) => k + 1);
     } finally {
       setIsSubmitting(false);
     }
@@ -970,6 +978,11 @@ const Checkout = () => {
                     </label>
 
                     <p className="consent-hint">{t('checkout.consentHint')}</p>
+
+                    <TurnstileWidget
+                      resetKey={captchaResetKey}
+                      onVerify={(token) => setCaptchaToken(token)}
+                    />
                   </section>
 
                   {submitError ? (
