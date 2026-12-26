@@ -1,10 +1,11 @@
 import React from 'react';
 import PropTypes from 'prop-types';
-import Button from '../ui/Button';
+import { useTranslation } from '../../hooks/useTranslation';
+import Icon from '../ui/Icon';
 
 /**
- * Pagination Component
- * Provides page navigation for product listings
+ * Editorial Pagination Component
+ * 44x44px hit areas, tabular-nums page indices, warm paper palette.
  */
 
 const Pagination = ({
@@ -15,58 +16,40 @@ const Pagination = ({
   totalItems,
   onItemsPerPageChange,
 }) => {
-  const handlePrevious = () => {
-    if (currentPage > 1) {
-      onPageChange(currentPage - 1);
-    }
-  };
+  const { t } = useTranslation();
 
-  const handleNext = () => {
-    if (currentPage < totalPages) {
-      onPageChange(currentPage + 1);
-    }
-  };
+  if (totalPages <= 1) {
+    return null;
+  }
 
-  const handlePageClick = (page) => {
-    onPageChange(page);
-  };
-
-  // Generate page numbers to display
   const getPageNumbers = () => {
     const pages = [];
     const maxPagesToShow = 7;
 
     if (totalPages <= maxPagesToShow) {
-      // Show all pages
       for (let i = 1; i <= totalPages; i++) {
         pages.push(i);
       }
-    } else {
-      // Show first page, last page, and pages around current page
-      if (currentPage <= 3) {
-        // Near the beginning
-        for (let i = 1; i <= 5; i++) {
-          pages.push(i);
-        }
-        pages.push('...');
-        pages.push(totalPages);
-      } else if (currentPage >= totalPages - 2) {
-        // Near the end
-        pages.push(1);
-        pages.push('...');
-        for (let i = totalPages - 4; i <= totalPages; i++) {
-          pages.push(i);
-        }
-      } else {
-        // In the middle
-        pages.push(1);
-        pages.push('...');
-        for (let i = currentPage - 1; i <= currentPage + 1; i++) {
-          pages.push(i);
-        }
-        pages.push('...');
-        pages.push(totalPages);
+    } else if (currentPage <= 3) {
+      for (let i = 1; i <= 5; i++) {
+        pages.push(i);
       }
+      pages.push('...');
+      pages.push(totalPages);
+    } else if (currentPage >= totalPages - 2) {
+      pages.push(1);
+      pages.push('...');
+      for (let i = totalPages - 4; i <= totalPages; i++) {
+        pages.push(i);
+      }
+    } else {
+      pages.push(1);
+      pages.push('...');
+      for (let i = currentPage - 1; i <= currentPage + 1; i++) {
+        pages.push(i);
+      }
+      pages.push('...');
+      pages.push(totalPages);
     }
 
     return pages;
@@ -76,95 +59,82 @@ const Pagination = ({
   const startItem = (currentPage - 1) * itemsPerPage + 1;
   const endItem = Math.min(currentPage * itemsPerPage, totalItems);
 
-  // Icons
-  const ChevronLeftIcon = () => (
-    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-    </svg>
-  );
-
-  const ChevronRightIcon = () => (
-    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-    </svg>
-  );
-
-  if (totalPages <= 1) {
-    return null;
-  }
+  const navBtnClass =
+    'inline-flex h-11 w-11 items-center justify-center rounded-[var(--radius-sm)] border border-[var(--color-line-strong)] bg-[var(--color-paper-raised)] text-[var(--color-brown-ink)] transition-colors duration-150 hover:border-[var(--color-brown-ink)] hover:bg-[var(--color-paper-deep)] disabled:opacity-40';
 
   return (
-    <div className="flex flex-col sm:flex-row items-center justify-between gap-4 py-6">
-      {/* Results Info */}
-      <div className="text-sm text-neutral-600">
-        Showing <span className="font-medium text-neutral-900">{startItem}</span> to{' '}
-        <span className="font-medium text-neutral-900">{endItem}</span> of{' '}
-        <span className="font-medium text-neutral-900">{totalItems}</span> results
+    <nav
+      aria-label={t('pagination.page')}
+      className="flex flex-col items-center justify-between gap-4 border-t border-[var(--color-line)] pt-6 sm:flex-row"
+    >
+      <div className="text-sm tabular-nums text-[var(--color-ink-soft)]">
+        {t('pagination.showing', { shown: `${startItem}-${endItem}`, total: totalItems })}
       </div>
 
-      {/* Page Numbers */}
-      <div className="flex items-center gap-2">
-        {/* Previous Button */}
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={handlePrevious}
+      <div className="flex flex-wrap items-center justify-center gap-1.5">
+        <button
+          type="button"
+          onClick={() => currentPage > 1 && onPageChange(currentPage - 1)}
           disabled={currentPage === 1}
-          icon={<ChevronLeftIcon />}
-          className="!px-2"
-          aria-label="Previous page"
-        />
+          className={navBtnClass}
+          aria-label={t('pagination.previous')}
+        >
+          <Icon name="caretLeft" size={18} />
+        </button>
 
-        {/* Page Numbers */}
         {pageNumbers.map((page, index) => {
           if (page === '...') {
             return (
-              <span key={`ellipsis-${index}`} className="px-2 text-neutral-500">
+              <span
+                key={`ellipsis-${index}`}
+                className="px-2 text-sm text-[var(--color-ink-faint)]"
+                aria-hidden="true"
+              >
                 ...
               </span>
             );
           }
 
+          const isCurrent = currentPage === page;
           return (
             <button
               key={page}
-              onClick={() => handlePageClick(page)}
-              className={`min-w-[40px] h-10 px-3 rounded-lg font-medium text-sm transition-colors ${
-                currentPage === page
-                  ? 'bg-primary-600 text-white'
-                  : 'bg-white text-neutral-700 border border-neutral-300 hover:bg-neutral-50'
+              type="button"
+              onClick={() => onPageChange(page)}
+              className={`min-h-[44px] min-w-[44px] rounded-[var(--radius-sm)] border px-3 text-sm font-medium tabular-nums transition-colors duration-150 ${
+                isCurrent
+                  ? 'border-[var(--color-brown-ink)] bg-[var(--color-brown-ink)] text-[var(--color-paper)]'
+                  : 'border-[var(--color-line-strong)] bg-[var(--color-paper-raised)] text-[var(--color-ink)] hover:border-[var(--color-brown-ink)] hover:bg-[var(--color-paper-deep)]'
               }`}
-              aria-label={`Page ${page}`}
-              aria-current={currentPage === page ? 'page' : undefined}
+              aria-label={`${t('pagination.page')} ${page}`}
+              aria-current={isCurrent ? 'page' : undefined}
             >
               {page}
             </button>
           );
         })}
 
-        {/* Next Button */}
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={handleNext}
+        <button
+          type="button"
+          onClick={() => currentPage < totalPages && onPageChange(currentPage + 1)}
           disabled={currentPage === totalPages}
-          icon={<ChevronRightIcon />}
-          className="!px-2"
-          aria-label="Next page"
-        />
+          className={navBtnClass}
+          aria-label={t('pagination.next')}
+        >
+          <Icon name="caretRight" size={18} />
+        </button>
       </div>
 
-      {/* Items Per Page Selector */}
       {onItemsPerPageChange && (
         <div className="flex items-center gap-2">
-          <label htmlFor="items-per-page" className="text-sm text-neutral-600">
-            Per page:
+          <label htmlFor="items-per-page" className="text-sm text-[var(--color-ink-soft)]">
+            {t('pagination.perPage')}:
           </label>
           <select
             id="items-per-page"
             value={itemsPerPage}
             onChange={(e) => onItemsPerPageChange(parseInt(e.target.value, 10))}
-            className="px-3 py-2 border border-neutral-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+            className="min-h-[44px] rounded-[var(--radius-sm)] border border-[var(--color-line-strong)] bg-[var(--color-paper-raised)] px-3 py-2 text-sm tabular-nums text-[var(--color-ink)] focus:border-[var(--color-gold-deep)] focus:outline-none focus:ring-2 focus:ring-[var(--color-gold-deep)]/20"
           >
             <option value={8}>8</option>
             <option value={16}>16</option>
@@ -173,7 +143,7 @@ const Pagination = ({
           </select>
         </div>
       )}
-    </div>
+    </nav>
   );
 };
 

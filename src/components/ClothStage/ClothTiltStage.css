@@ -1,0 +1,241 @@
+.cloth-stage {
+  perspective: 1400px;
+  width: 100%;
+}
+
+.cloth-stage__frame {
+  --cloth-rx: 0deg;
+  --cloth-ry: 0deg;
+  --cloth-sx: 50%;
+  --cloth-sy: 40%;
+
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background-color: var(--color-paper-deep);
+  transform-style: preserve-3d;
+  transform: rotateX(var(--cloth-rx)) rotateY(var(--cloth-ry));
+  transition:
+    transform 120ms linear,
+    box-shadow 260ms var(--ease-out);
+  box-shadow: var(--shadow-lift);
+}
+
+.cloth-stage__frame.is-loupe {
+  cursor: crosshair;
+  transform: none;
+}
+
+.cloth-stage__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  transition: filter 260ms var(--ease-out);
+}
+
+.cloth-stage__tint {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mix-blend-mode: soft-light;
+  transition:
+    background-color 260ms var(--ease-out),
+    opacity 260ms var(--ease-out);
+}
+
+.cloth-stage__sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    circle at var(--cloth-sx) var(--cloth-sy),
+    rgba(255, 244, 208, 0.24) 0%,
+    rgba(223, 185, 99, 0.08) 32%,
+    transparent 62%
+  );
+  transition: opacity 220ms var(--ease-out);
+}
+
+.cloth-stage__frame:not(.is-loupe):hover .cloth-stage__sheen {
+  opacity: 1;
+}
+
+/* Active Color Preview Indicator Pill */
+.cloth-stage__color-pill {
+  position: absolute;
+  top: 0.9rem;
+  right: 0.9rem;
+  z-index: 16;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--color-ink-on-dark);
+  pointer-events: none;
+}
+
+.cloth-stage__color-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  flex-shrink: 0;
+}
+
+/* Pixel-Exact 2.4x Optical Macro Loupe Lens */
+.cloth-stage__loupe {
+  position: absolute;
+  overflow: hidden;
+  border-radius: 999px;
+  border: 2px solid rgba(255, 248, 230, 0.9);
+  background-color: var(--color-obsidian);
+  box-shadow:
+    0 20px 50px -12px rgba(0, 0, 0, 0.65),
+    inset 0 2px 8px rgba(255, 255, 255, 0.38);
+  transform: translate(-50%, -50%) scale(0.92);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 18;
+  transition:
+    opacity 150ms var(--ease-out),
+    transform 150ms var(--ease-out);
+}
+
+.cloth-stage__loupe.is-visible {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+.cloth-stage__loupe-img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: none;
+  max-height: none;
+  object-fit: cover;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.cloth-stage__loupe-tint {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  mix-blend-mode: soft-light;
+}
+
+.cloth-stage__loupe-reticle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.cloth-stage__loupe-reticle::before,
+.cloth-stage__loupe-reticle::after {
+  content: '';
+  position: absolute;
+  background-color: rgba(255, 248, 230, 0.68);
+}
+
+.cloth-stage__loupe-reticle::before {
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  transform: translateY(-50%);
+}
+
+.cloth-stage__loupe-reticle::after {
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  transform: translateX(-50%);
+}
+
+.cloth-stage__loupe-badge {
+  position: absolute;
+  left: 50%;
+  bottom: 0.45rem;
+  transform: translateX(-50%);
+  padding: 0.12rem 0.45rem;
+  border-radius: var(--radius-pill);
+  background-color: rgba(18, 14, 11, 0.72);
+  color: var(--color-gold-on-dark);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+/* Liquid Glass Floating Control Pill */
+.cloth-stage__dock {
+  position: absolute;
+  left: 50%;
+  bottom: 0.9rem;
+  transform: translateX(-50%);
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.25rem;
+  max-width: calc(100% - 1.5rem);
+}
+
+.cloth-stage__btn {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0.95rem;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: rgba(248, 244, 236, 0.84);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    background-color 180ms var(--ease-out),
+    color 180ms var(--ease-out);
+}
+
+.cloth-stage__btn:hover {
+  color: var(--color-ink-on-dark);
+  background-color: rgba(248, 244, 236, 0.12);
+}
+
+.cloth-stage__btn.is-active {
+  background-color: var(--color-gold-on-dark);
+  color: var(--color-ink);
+}
+
+.cloth-stage__btn--icon {
+  min-width: 44px;
+  padding: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cloth-stage__frame {
+    transform: none !important;
+    transition: none;
+  }
+
+  .cloth-stage__sheen {
+    display: none;
+  }
+}

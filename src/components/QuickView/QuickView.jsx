@@ -1,15 +1,17 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { formatPrice } from '../../data/products';
 import { useCart } from '../../context/CartContext';
 import { useWishlist } from '../../context/WishlistContext';
 import { useToast } from '../../context/ToastContext';
 import { useTranslation } from '../../hooks/useTranslation';
 import Button from '../ui/Button';
+import Icon from '../ui/Icon';
+import ClothTiltStage from '../ClothStage/ClothTiltStage';
+import { getColorPreview } from '../../lib/colorPreview';
 
 /**
- * QuickView Modal Component with Tailwind CSS
- * Displays a quick preview of a product with add to cart functionality
+ * QuickView Modal Component
+ * Editorial product preview with focus trap, Escape dismissal, and variant selection.
  */
 
 const QuickView = ({ product, onClose }) => {
@@ -17,6 +19,9 @@ const QuickView = ({ product, onClose }) => {
   const [selectedSize, setSelectedSize] = useState('');
   const [selectedColor, setSelectedColor] = useState('');
   const [quantity, setQuantity] = useState(1);
+  const dialogRef = useRef(null);
+  const closeButtonRef = useRef(null);
+  const previousFocusRef = useRef(null);
 
   const { addToCart } = useCart();
   const { isInWishlist, toggleWishlist } = useWishlist();
@@ -32,7 +37,6 @@ const QuickView = ({ product, onClose }) => {
     }
   }, [product]);
 
-  // Prevent body scroll when modal is open
   useEffect(() => {
     if (product) {
       document.body.style.overflow = 'hidden';
@@ -45,16 +49,8 @@ const QuickView = ({ product, onClose }) => {
     };
   }, [product]);
 
-  if (!product) return null;
-
   const handleAddToCart = () => {
-    const cartItem = {
-      ...product,
-      selectedSize,
-      selectedColor,
-      quantity
-    };
-    addToCart(cartItem);
+    addToCart(product, quantity, selectedSize || null, selectedColor || null);
     success(t('cart.addedToCart', { quantity, name: product.name }));
   };
 
@@ -73,81 +69,135 @@ const QuickView = ({ product, onClose }) => {
     }
   };
 
-  const handleEscapeKey = (e) => {
-    if (e.key === 'Escape') {
-      onClose();
+  useEffect(() => {
+    const handleEscapeKey = (e) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+    document.addEventListener('keydown', handleEscapeKey);
+    return () => document.removeEventListener('keydown', handleEscapeKey);
+  }, [onClose]);
+
+  useEffect(() => {
+    previousFocusRef.current = document.activeElement;
+    const focusTimer = window.setTimeout(() => {
+      closeButtonRef.current?.focus();
+    }, 0);
+
+    return () => {
+      window.clearTimeout(focusTimer);
+      const previous = previousFocusRef.current;
+      if (previous && typeof previous.focus === 'function') {
+        previous.focus();
+      }
+    };
+  }, []);
+
+  const handleDialogKeyDown = (event) => {
+    if (event.key !== 'Tab') return;
+
+    const focusable = Array.from(
+      dialogRef.current?.querySelectorAll(
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      ) || [],
+    );
+    if (focusable.length === 0) return;
+
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
     }
   };
 
-  useEffect(() => {
-    document.addEventListener('keydown', handleEscapeKey);
-    return () => document.removeEventListener('keydown', handleEscapeKey);
-  }, []);
+  if (!product) return null;
 
-  useEffect(() => {
-    document.addEventListener('keydown', handleEscapeKey);
-    return () => document.removeEventListener('keydown', handleEscapeKey);
-  }, []);
+  const productImages = product.images || [];
+  const currentImage = productImages[selectedImage];
+  const inWishlist = isInWishlist(product.id);
+  const activeColorPreview = getColorPreview(selectedColor);
 
   return (
-    <div 
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black bg-opacity-50 backdrop-blur-sm animate-fade-in"
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(28,25,23,0.58)] p-4 animate-fade-in"
       onClick={handleBackdropClick}
+      role="presentation"
     >
-      <div 
-        className="relative w-full max-w-5xl bg-white rounded-lg shadow-2xl max-h-[90vh] overflow-y-auto animate-slide-up"
-        onClick={(e) => e.stopPropagation()}
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="quickview-title"
+        tabIndex={-1}
+        className="relative max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-[var(--radius-sm)] border border-[var(--color-line)] bg-[var(--color-paper-raised)] text-[var(--color-ink)] shadow-[var(--shadow-panel)] animate-scale-in"
+        onKeyDown={handleDialogKeyDown}
       >
-        {/* Close Button */}
         <button
-          className="absolute top-4 right-4 z-10 w-8 h-8 flex items-center justify-center rounded-full bg-white shadow-md hover:bg-gray-100 transition-colors"
+          ref={closeButtonRef}
+          type="button"
+          className="absolute right-3 top-3 z-10 inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--color-line)] bg-[var(--color-paper-raised)] text-[var(--color-ink)] transition-colors duration-150 hover:bg-[var(--color-paper-deep)]"
           onClick={onClose}
-          aria-label="Close quick view"
+          aria-label={t('common.close')}
         >
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-          </svg>
+          <Icon name="close" size={20} />
         </button>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 p-6 md:p-8">
-          {/* Images Section */}
-          <div className="space-y-4">
-            {/* Main Image */}
-            <div className="relative aspect-square rounded-lg overflow-hidden bg-gray-100">
-              <img 
-                src={product.images[selectedImage]} 
+        <div className="grid grid-cols-1 gap-8 p-6 md:grid-cols-2 md:p-8">
+          {/* Images with 3D Tilt & Weave Loupe */}
+          <div className="space-y-3">
+            {currentImage ? (
+              <ClothTiltStage
+                src={currentImage}
                 alt={product.name}
-                className="w-full h-full object-cover"
-              />
-              {product.featured && (
-                <span className="absolute top-3 left-3 px-3 py-1 bg-batik-orange text-white text-xs font-semibold rounded-full">
-                  {t('product.featured')}
-                </span>
-              )}
-              {product.bestseller && (
-                <span className="absolute top-3 right-3 px-3 py-1 bg-green-500 text-white text-xs font-semibold rounded-full">
-                  {t('product.bestSeller')}
-                </span>
-              )}
-            </div>
-            
-            {/* Thumbnails */}
-            {product.images.length > 1 && (
+                width={640}
+                height={800}
+                aspectRatio="4 / 5"
+                imageFilter={activeColorPreview.filter}
+                tintOverlay={activeColorPreview.overlay}
+                tintOpacity={activeColorPreview.overlayOpacity}
+                colorLabel={selectedColor || undefined}
+                onModeChange={(nextMode) => {
+                  if (nextMode === 'loupe' && selectedImage !== 0) {
+                    setSelectedImage(0);
+                  }
+                }}
+              >
+                {product.featured && (
+                  <span className="liquid-glass-dark absolute left-3 top-3 z-10 rounded-full px-3 py-1 text-xs font-semibold text-[var(--color-gold-on-dark)]">
+                    {t('product.featured')}
+                  </span>
+                )}
+              </ClothTiltStage>
+            ) : (
+              <div className="relative flex aspect-[4/5] flex-col items-center justify-center gap-2 rounded-[var(--radius-md)] border border-[var(--color-line)] bg-[var(--color-paper-deep)] px-6 text-center text-[var(--color-ink-soft)]">
+                <Icon name="imageOff" size={28} />
+                <p className="text-sm font-medium text-[var(--color-ink)]">{t('product.noImage')}</p>
+              </div>
+            )}
+
+            {productImages.length > 1 && (
               <div className="grid grid-cols-4 gap-2">
-                {product.images.map((image, index) => (
+                {productImages.map((image, index) => (
                   <button
-                    key={index}
-                    className={`aspect-square rounded-lg overflow-hidden border-2 transition-all ${
-                      selectedImage === index 
-                        ? 'border-batik-orange ring-2 ring-batik-orange ring-opacity-50' 
-                        : 'border-gray-200 hover:border-gray-300'
+                    key={image}
+                    type="button"
+                    aria-current={selectedImage === index ? 'true' : undefined}
+                    className={`aspect-[4/5] overflow-hidden rounded-[var(--radius-xs)] border transition-colors duration-150 ${
+                      selectedImage === index
+                        ? 'border-[var(--color-brown-ink)] ring-1 ring-[var(--color-gold-deep)]'
+                        : 'border-[var(--color-line)] hover:border-[var(--color-line-strong)]'
                     }`}
                     onClick={() => setSelectedImage(index)}
                   >
                     <img
                       src={image}
                       alt={`${product.name} ${index + 1}`}
-                      className="w-full h-full object-cover"
+                      className="h-full w-full object-cover"
                     />
                   </button>
                 ))}
@@ -155,67 +205,65 @@ const QuickView = ({ product, onClose }) => {
             )}
           </div>
 
-          {/* Details Section */}
-          <div className="space-y-6">
-            {/* Header */}
+          {/* Details */}
+          <div className="flex flex-col space-y-5 pt-2 md:pt-0">
             <div>
-              <h2 className="text-2xl md:text-3xl font-bold text-gray-900 mb-2">
+              <div className="mb-2 flex flex-wrap items-center gap-2">
+                {product.category && (
+                  <span className="rounded-[var(--radius-xs)] border border-[var(--color-line)] bg-[var(--color-paper-deep)] px-2 py-0.5 text-xs font-medium text-[var(--color-ink-soft)]">
+                    {product.category}
+                  </span>
+                )}
+                {product.pattern && (
+                  <span className="rounded-[var(--radius-xs)] border border-[var(--color-line)] bg-[var(--color-paper)] px-2 py-0.5 text-xs font-medium text-[var(--color-brown-ink)]">
+                    {product.pattern}
+                  </span>
+                )}
+              </div>
+
+              <h2 id="quickview-title" className="font-serif text-2xl font-semibold text-[var(--color-brown-ink)] md:text-3xl">
                 {product.name}
               </h2>
-              <div className="flex items-center gap-3 mb-3">
-                <span className="text-3xl font-bold text-batik-orange">
+
+              <div className="mt-3 flex flex-wrap items-baseline gap-3 border-y border-[var(--color-line)] py-3">
+                <span className="text-2xl font-semibold tabular-nums text-[var(--color-brown-ink)]">
                   {formatCurrency(product.price)}
                 </span>
                 {product.stock > 0 ? (
-                  <span className="flex items-center gap-1 text-sm text-green-600">
-                    <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                      <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-                    </svg>
-                    {t('product.inStock')} ({t('product.stockAvailable', { stock: product.stock })})
+                  <span className="text-xs font-medium tabular-nums text-[var(--color-ink-soft)]">
+                    {t('product.stockAvailable', { stock: product.stock })}
                   </span>
                 ) : (
-                  <span className="flex items-center gap-1 text-sm text-red-600">
-                    <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                      <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
-                    </svg>
+                  <span className="text-xs font-semibold text-[var(--color-danger)]">
                     {t('product.outOfStock')}
                   </span>
                 )}
               </div>
-              <div className="flex items-center gap-2">
-                <span className="px-3 py-1 text-xs font-medium bg-batik-brown bg-opacity-10 text-batik-brown rounded-full">
-                  {product.category}
-                </span>
-                <span className="px-3 py-1 text-xs font-medium bg-batik-blue bg-opacity-10 text-batik-blue rounded-full">
-                  {product.pattern}
-                </span>
-              </div>
             </div>
 
-            {/* Description */}
-            <p className="text-gray-600 leading-relaxed">
-              {product.description}
-            </p>
+            {product.description && (
+              <p className="text-sm leading-relaxed text-[var(--color-ink-soft)]">
+                {product.description}
+              </p>
+            )}
 
-            {/* Size Options */}
             {product.sizes && product.sizes.length > 0 && (
               <div>
-                <label id="quickview-size" className="block text-sm font-medium text-gray-700 mb-2">
-                  {t('product.size')}:
-                </label>
+                <span id="quickview-size" className="mb-2 block text-xs font-semibold text-[var(--color-ink)]">
+                  {t('product.size')}: <span className="font-normal text-[var(--color-ink-soft)]">{selectedSize}</span>
+                </span>
                 <div className="flex flex-wrap gap-2" role="group" aria-labelledby="quickview-size">
-                  {product.sizes.map(size => (
+                  {product.sizes.map((size) => (
                     <button
                       key={size}
                       type="button"
-                      className={`px-4 py-2 text-sm font-medium rounded-lg border-2 transition-all ${
+                      className={`inline-flex min-h-[44px] min-w-[48px] items-center justify-center rounded-[var(--radius-sm)] border px-4 text-sm font-medium transition-colors duration-150 ${
                         selectedSize === size
-                          ? 'border-batik-orange bg-batik-orange text-white'
-                          : 'border-gray-300 bg-white text-gray-700 hover:border-gray-400'
+                          ? 'border-[var(--color-brown-ink)] bg-[var(--color-brown-ink)] text-[var(--color-paper)]'
+                          : 'border-[var(--color-line-strong)] bg-[var(--color-paper)] text-[var(--color-ink)] hover:border-[var(--color-brown-ink)]'
                       }`}
                       onClick={() => setSelectedSize(size)}
                       aria-pressed={selectedSize === size}
-                      aria-label={`Select size ${size}`}
                     >
                       {size}
                     </button>
@@ -224,123 +272,116 @@ const QuickView = ({ product, onClose }) => {
               </div>
             )}
 
-            {/* Color Options */}
             {product.colors && product.colors.length > 0 && (
               <div>
-                <label id="quickview-color" className="block text-sm font-medium text-gray-700 mb-2">
-                  {t('product.color')}:
-                </label>
+                <span id="quickview-color" className="mb-2 block text-xs font-semibold text-[var(--color-ink)]">
+                  {t('product.color')}: <span className="font-normal text-[var(--color-ink-soft)]">{selectedColor}</span>
+                </span>
                 <div className="flex flex-wrap gap-2" role="group" aria-labelledby="quickview-color">
-                  {product.colors.map(color => (
-                    <button
-                      key={color}
-                      type="button"
-                      className={`w-10 h-10 rounded-full border-2 transition-all ${
-                        selectedColor === color
-                          ? 'border-batik-orange ring-2 ring-batik-orange ring-opacity-50'
-                          : 'border-gray-300 hover:border-gray-400'
-                      }`}
-                      onClick={() => setSelectedColor(color)}
-                      style={{ backgroundColor: color.toLowerCase() }}
-                      title={color}
-                      aria-label={`Select color ${color}`}
-                      aria-pressed={selectedColor === color}
-                    />
-                  ))}
+                  {product.colors.map((color) => {
+                    const preview = getColorPreview(color);
+                    return (
+                      <button
+                        key={color}
+                        type="button"
+                        className={`inline-flex min-h-[44px] items-center gap-2 rounded-[var(--radius-sm)] border px-3 text-xs font-medium transition-colors duration-150 ${
+                          selectedColor === color
+                            ? 'border-[var(--color-brown-ink)] bg-[var(--color-paper-deep)] text-[var(--color-brown-ink)]'
+                            : 'border-[var(--color-line-strong)] bg-[var(--color-paper)] text-[var(--color-ink-soft)] hover:border-[var(--color-brown-ink)]'
+                        }`}
+                        onClick={() => {
+                          setSelectedColor(color);
+                          if (selectedImage !== 0 && productImages.length > 0) {
+                            setSelectedImage(0);
+                          }
+                        }}
+                        aria-pressed={selectedColor === color}
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="h-4 w-4 rounded-full border border-[var(--color-line-strong)]"
+                          style={{
+                            background: `linear-gradient(135deg, ${preview.swatch} 55%, ${preview.accent} 55%)`,
+                          }}
+                        />
+                        <span>{color}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             )}
 
-            {/* Quantity */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                {t('product.quantity')}:
-              </label>
-              <div className="flex items-center gap-3">
+              <span id="quickview-quantity" className="mb-2 block text-xs font-semibold text-[var(--color-ink)]">
+                {t('product.quantity')}
+              </span>
+              <div className="inline-flex items-center overflow-hidden rounded-[var(--radius-sm)] border border-[var(--color-line-strong)] bg-[var(--color-paper)]" role="group" aria-labelledby="quickview-quantity">
                 <button
-                  className="w-10 h-10 flex items-center justify-center rounded-lg border-2 border-gray-300 hover:border-gray-400 text-gray-700 transition-colors disabled:opacity-50"
+                  type="button"
+                  className="inline-flex h-11 w-11 items-center justify-center text-[var(--color-ink)] transition-colors duration-150 hover:bg-[var(--color-paper-deep)] disabled:opacity-40"
                   onClick={() => setQuantity(Math.max(1, quantity - 1))}
                   disabled={quantity <= 1}
+                  aria-label={t('cart.decreaseQuantity')}
                 >
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 12H4" />
-                  </svg>
+                  <Icon name="minus" size={16} />
                 </button>
-                <span className="w-16 text-center text-lg font-semibold">
+                <span className="flex h-11 w-12 items-center justify-center border-x border-[var(--color-line)] text-sm font-semibold tabular-nums">
                   {quantity}
                 </span>
                 <button
-                  className="w-10 h-10 flex items-center justify-center rounded-lg border-2 border-gray-300 hover:border-gray-400 text-gray-700 transition-colors disabled:opacity-50"
+                  type="button"
+                  className="inline-flex h-11 w-11 items-center justify-center text-[var(--color-ink)] transition-colors duration-150 hover:bg-[var(--color-paper-deep)] disabled:opacity-40"
                   onClick={() => setQuantity(quantity + 1)}
                   disabled={product.stock > 0 && quantity >= product.stock}
+                  aria-label={t('cart.increaseQuantity')}
                 >
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                  </svg>
+                  <Icon name="plus" size={16} />
                 </button>
               </div>
             </div>
 
-            {/* Action Buttons */}
-            <div className="flex gap-3 pt-4">
+            <div className="flex gap-2.5 pt-2">
               <Button
                 variant="primary"
-                size="large"
+                size="lg"
                 onClick={handleAddToCart}
                 disabled={product.stock === 0}
+                icon={<Icon name="bag" size={18} />}
                 className="flex-1"
               >
-                <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
-                </svg>
-                {t('product.addToCart')}
+                {product.stock === 0 ? t('product.outOfStock') : t('product.addToCart')}
               </Button>
               <button
-                className={`p-3 rounded-lg border-2 transition-all ${
-                  isInWishlist(product.id)
-                    ? 'border-red-500 bg-red-50 text-red-500'
-                    : 'border-gray-300 hover:border-red-300 hover:bg-red-50 text-gray-700'
+                type="button"
+                className={`inline-flex h-12 w-12 items-center justify-center rounded-[var(--radius-sm)] border transition-colors duration-150 ${
+                  inWishlist
+                    ? 'border-[var(--color-danger)] bg-[#fdf3f0] text-[var(--color-danger)]'
+                    : 'border-[var(--color-line-strong)] bg-[var(--color-paper)] text-[var(--color-ink-soft)] hover:border-[var(--color-brown-ink)] hover:text-[var(--color-brown-ink)]'
                 }`}
                 onClick={handleWishlistToggle}
-                aria-label={isInWishlist(product.id) ? t('wishlist.removeFromWishlist') : t('wishlist.addToWishlist')}
+                aria-pressed={inWishlist}
+                aria-label={inWishlist ? t('product.removeFromWishlist') : t('product.addToWishlist')}
               >
-                <svg 
-                  className="w-6 h-6" 
-                  fill={isInWishlist(product.id) ? 'currentColor' : 'none'} 
-                  stroke="currentColor" 
-                  viewBox="0 0 24 24"
-                >
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-                </svg>
+                <Icon name="heart" size={20} weight={inWishlist ? 'fill' : 'regular'} />
               </button>
             </div>
 
             <Link
-              to={`/product/${product.id}`}
-              className="block w-full text-center py-3 text-batik-orange hover:text-batik-orange-dark font-medium transition-colors"
+              to={`/product/${product.slug || product.id}`}
+              className="inline-flex min-h-[44px] w-full items-center justify-center text-sm font-semibold text-[var(--color-brown-ink)] underline decoration-[var(--color-line-strong)] underline-offset-4 transition-colors duration-150 hover:text-[var(--color-gold-deep)] hover:decoration-current"
               onClick={onClose}
             >
-              {t('product.viewDetails')} →
+              {t('product.viewDetails')}
             </Link>
 
-            {/* Features */}
-            <div className="border-t pt-6 space-y-3">
-              <div className="flex items-center gap-3 text-sm text-gray-600">
-                <svg className="w-5 h-5 text-batik-orange flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" />
-                </svg>
-                <span>{t('features.freeShipping')}</span>
+            <div className="mt-auto space-y-2 border-t border-[var(--color-line)] pt-4 text-xs text-[var(--color-ink-soft)]">
+              <div className="flex items-center gap-2.5">
+                <Icon name="truck" size={16} className="flex-shrink-0 text-[var(--color-gold-deep)]" />
+                <span>{t('product.shippingNote')}</span>
               </div>
-              <div className="flex items-center gap-3 text-sm text-gray-600">
-                <svg className="w-5 h-5 text-batik-orange flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                </svg>
-                <span>{t('features.returnPolicy')}</span>
-              </div>
-              <div className="flex items-center gap-3 text-sm text-gray-600">
-                <svg className="w-5 h-5 text-batik-orange flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
+              <div className="flex items-center gap-2.5">
+                <Icon name="shield" size={16} className="flex-shrink-0 text-[var(--color-gold-deep)]" />
                 <span>{t('features.authenticBatik')}</span>
               </div>
             </div>
