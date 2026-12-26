@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useTranslation } from '../../hooks/useTranslation';
 import Button from '../../components/Button/Button';
@@ -68,6 +69,14 @@ const Account = () => {
           <div className="account-container">
             <h1>{t('account.title')}</h1>
             <p className="auth-not-configured">{t('account.notConfigured')}</p>
+            <div className="account-quick-links">
+              <Link to="/order-lookup" className="account-quick-link">
+                {t('footer.trackOrder')}
+              </Link>
+              <Link to="/wishlist" className="account-quick-link">
+                {t('nav.wishlist')}
+              </Link>
+            </div>
           </div>
         </div>
       </div>
@@ -90,9 +99,18 @@ const Account = () => {
                 <p>
                   <strong>{t('account.emailLabel')}:</strong> {user.email}
                 </p>
-                <p>
+                <p className="account-uid">
                   <strong>{t('account.userIdLabel')}:</strong> {user.id}
                 </p>
+              </div>
+
+              <div className="account-quick-links">
+                <Link to="/orders" className="account-quick-link">
+                  {t('nav.orders')}
+                </Link>
+                <Link to="/wishlist" className="account-quick-link">
+                  {t('nav.wishlist')}
+                </Link>
               </div>
 
               {error && (
@@ -162,14 +180,16 @@ const Account = () => {
               fullWidth
               disabled={loading}
             >
-              {loading ? t('account.processing') : (isLoginMode ? t('account.signIn') : t('account.createAccount'))}
+              {loading
+                ? t('account.processing')
+                : isLoginMode
+                  ? t('account.signIn')
+                  : t('account.createAccount')}
             </Button>
           </form>
 
           <p className="auth-switch">
-            {isLoginMode
-              ? t('account.switchToSignUp')
-              : t('account.switchToSignIn')}{' '}
+            {isLoginMode ? t('account.switchToSignUp') : t('account.switchToSignIn')}{' '}
             <button
               type="button"
               onClick={() => {
