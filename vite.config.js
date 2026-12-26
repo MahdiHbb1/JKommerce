@@ -17,6 +17,7 @@ export default defineConfig({
           if (id.includes('@supabase/supabase-js')) return 'vendor-supabase';
           if (id.includes('@phosphor-icons/react')) return 'vendor-icons';
           if (id.includes('qrcode')) return 'vendor-qrcode';
+          if (id.includes('jspdf')) return 'vendor-pdf';
           if (
             id.includes('/react/') ||
             id.includes('/react-dom/') ||
