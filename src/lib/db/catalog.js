@@ -1,6 +1,33 @@
 import { isSupabaseConfigured, supabase } from '../supabaseClient.js';
 
 const PRODUCT_SELECT = '*, product_variants(*)';
+const CACHE_TTL_MS = 60_000;
+
+const cache = new Map();
+
+function isCacheEnabled() {
+  return typeof import.meta === 'undefined' || import.meta.env?.MODE !== 'test';
+}
+
+function readCache(key) {
+  if (!isCacheEnabled()) return null;
+  const entry = cache.get(key);
+  if (!entry) return null;
+  if (Date.now() - entry.at > CACHE_TTL_MS) {
+    cache.delete(key);
+    return null;
+  }
+  return entry.value;
+}
+
+function writeCache(key, value) {
+  if (!isCacheEnabled()) return;
+  cache.set(key, { at: Date.now(), value });
+}
+
+export function clearCatalogCache() {
+  cache.clear();
+}
 
 function assertConfigured() {
   if (!isSupabaseConfigured || !supabase) {
@@ -48,6 +75,12 @@ function mapProduct(row) {
 export async function fetchProducts({ includeInactive = false } = {}) {
   assertConfigured();
 
+  const cacheKey = includeInactive ? 'products:all' : 'products:active';
+  const cached = readCache(cacheKey);
+  if (cached) {
+    return cached;
+  }
+
   let query = supabase.from('products').select(PRODUCT_SELECT);
   if (!includeInactive) {
     query = query.eq('is_active', true);
@@ -60,7 +93,9 @@ export async function fetchProducts({ includeInactive = false } = {}) {
   if (error) {
     throw new Error(`Gagal memuat katalog: ${error.message}`);
   }
-  return (data ?? []).map(mapProduct);
+  const mapped = (data ?? []).map(mapProduct);
+  writeCache(cacheKey, mapped);
+  return mapped;
 }
 
 export async function fetchProductBySlug(slug) {
@@ -81,6 +116,11 @@ export async function fetchProductBySlug(slug) {
 export async function fetchPublicSettings() {
   assertConfigured();
 
+  const cached = readCache('public_settings');
+  if (cached) {
+    return cached;
+  }
+
   const { data, error } = await supabase
     .from('public_settings')
     .select('business, tax, payment, legal')
@@ -92,11 +132,17 @@ export async function fetchPublicSettings() {
   if (!data) {
     throw new Error('Pengaturan toko belum tersedia');
   }
+  writeCache('public_settings', data);
   return data;
 }
 
 export async function fetchShippingZones() {
   assertConfigured();
+
+  const cached = readCache('shipping_zones');
+  if (cached) {
+    return cached;
+  }
 
   const { data, error } = await supabase
     .from('shipping_zones')
@@ -107,5 +153,7 @@ export async function fetchShippingZones() {
   if (error) {
     throw new Error(`Gagal memuat zona ongkir: ${error.message}`);
   }
-  return data ?? [];
+  const rows = data ?? [];
+  writeCache('shipping_zones', rows);
+  return rows;
 }
