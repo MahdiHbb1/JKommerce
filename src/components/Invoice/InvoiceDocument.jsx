@@ -577,43 +577,49 @@ const InvoiceDocument = ({
             {proofOpen ? (
               <form className="atelier-invoice__proof-form" onSubmit={handleProofSubmit} noValidate>
                 <div className="atelier-invoice__proof-grid">
-                  <label className="atelier-invoice__proof-field">
-                    <span>Nama Pengirim *</span>
+                  <div className="atelier-invoice__proof-field">
+                    <label htmlFor={`proof-sender-${orderNumber}`}>Nama Pengirim *</label>
                     <input
+                      id={`proof-sender-${orderNumber}`}
                       type="text"
                       value={proofSender}
                       onChange={(e) => setProofSender(e.target.value)}
                       placeholder="Sesuai rekening atau e-wallet"
                       required
                     />
-                  </label>
-                  <label className="atelier-invoice__proof-field">
-                    <span>Bank / E-Wallet Asal *</span>
+                  </div>
+                  <div className="atelier-invoice__proof-field">
+                    <label htmlFor={`proof-bank-${orderNumber}`}>Bank / E-Wallet Asal *</label>
                     <input
+                      id={`proof-bank-${orderNumber}`}
                       type="text"
                       value={proofBank}
                       onChange={(e) => setProofBank(e.target.value)}
                       placeholder="Contoh: BCA, Mandiri, GoPay"
                       required
                     />
-                  </label>
-                  <label className="atelier-invoice__proof-field">
-                    <span>No. Referensi (Opsional)</span>
+                  </div>
+                  <div className="atelier-invoice__proof-field">
+                    <label htmlFor={`proof-ref-${orderNumber}`}>No. Referensi (Opsional)</label>
                     <input
+                      id={`proof-ref-${orderNumber}`}
                       type="text"
                       value={proofRef}
                       onChange={(e) => setProofRef(e.target.value)}
                       placeholder="Kode referensi transaksi"
                     />
-                  </label>
-                  <label className="atelier-invoice__proof-field">
-                    <span>Unggah Bukti (JPG/PNG/WebP, maks. 3 MB)</span>
+                  </div>
+                  <div className="atelier-invoice__proof-field">
+                    <label htmlFor={`proof-file-${orderNumber}`}>
+                      Unggah Bukti (JPG/PNG/WebP, maks. 3 MB)
+                    </label>
                     <input
+                      id={`proof-file-${orderNumber}`}
                       type="file"
                       accept="image/jpeg,image/png,image/webp"
                       onChange={handleProofFileChange}
                     />
-                  </label>
+                  </div>
                 </div>
 
                 {proofPreviewUrl ? (

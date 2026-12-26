@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
+import { Helmet } from 'react-helmet-async';
 import { useCart } from '../../context/CartContext';
 import { useWishlist } from '../../context/WishlistContext';
 import { useToast } from '../../context/ToastContext';
@@ -276,10 +277,35 @@ const ProductDetail = () => {
   const hasImages = product.images.length > 0;
   const activeImage = hasImages ? product.images[selectedImage] : null;
   const activeColorPreview = getColorPreview(selectedColor);
+  const totalAvailable = (product.variants ?? []).reduce(
+    (sum, variant) => sum + Number(variant.stock_available ?? 0),
+    0,
+  );
+  const productJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: product.name,
+    description: product.description || undefined,
+    image: product.images.length > 0 ? product.images : undefined,
+    category: product.category || undefined,
+    brand: { '@type': 'Brand', name: 'Janoer Koening' },
+    offers: {
+      '@type': 'Offer',
+      priceCurrency: 'IDR',
+      price: product.price_idr,
+      availability:
+        totalAvailable > 0
+          ? 'https://schema.org/InStock'
+          : 'https://schema.org/OutOfStock',
+    },
+  };
 
   return (
     <div className="product-detail-page">
       <PageMeta title={product.name} description={product.description} />
+      <Helmet>
+        <script type="application/ld+json">{JSON.stringify(productJsonLd)}</script>
+      </Helmet>
 
       <div className="container">
         {/* Breadcrumb */}
