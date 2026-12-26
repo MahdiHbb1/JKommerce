@@ -260,4 +260,33 @@ describe('Checkout', () => {
       screen.getByRole('button', { name: /Lanjutkan ke konfirmasi/i }),
     ).toBeDisabled();
   });
+
+  it('mendukung pemilihan QRIS dan Transfer Bank beserta pilihan bank', async () => {
+    createOrderMock.mockResolvedValue(orderResponse);
+    renderCheckout();
+
+    await screen.findByLabelText(/Provinsi/i);
+    await goToConfirmation();
+
+    const bankRadio = screen.getByRole('radio', { name: /Transfer Bank/i });
+    fireEvent.click(bankRadio);
+    expect(bankRadio).toBeChecked();
+
+    const mandiriBtn = await screen.findByRole('button', { name: /Bank Mandiri/i });
+    fireEvent.click(mandiriBtn);
+    expect(mandiriBtn).toHaveAttribute('aria-pressed', 'true');
+
+    checkConsents();
+    fireEvent.click(screen.getByRole('button', { name: /Selesaikan Pesanan/i }));
+
+    await waitFor(() => expect(createOrderMock).toHaveBeenCalledTimes(1));
+    expect(createOrderMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        payment_preference: 'manual',
+        address: expect.objectContaining({
+          note: expect.stringMatching(/Bank Mandiri/i),
+        }),
+      }),
+    );
+  });
 });

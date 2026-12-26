@@ -1,18 +1,43 @@
-import React from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from '../../hooks/useTranslation';
 import Button from '../../components/Button/Button';
 import PageMeta from '../../components/Seo/PageMeta';
+import InvoiceDocument from '../../components/Invoice/InvoiceDocument';
+import { loadOrderReceipt } from '../../lib/receiptStore';
+import { fetchPublicSettings } from '../../lib/db/catalog.js';
 import './OrderReceived.css';
 
 const OrderReceived = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { t, language, formatCurrency } = useTranslation();
+  const [searchParams] = useSearchParams();
+  const { t } = useTranslation();
 
-  const state = location.state || {};
-  const order = state.order;
-  const items = Array.isArray(state.items) ? state.items : [];
+  const routeState = location.state || {};
+  const queryOrderNumber = searchParams.get('order')?.trim() || '';
+  const cachedReceipt =
+    !routeState.order?.order_number && queryOrderNumber
+      ? loadOrderReceipt(queryOrderNumber)
+      : null;
+
+  const receipt = routeState.order?.order_number ? routeState : cachedReceipt || {};
+  const order = receipt.order;
+  const items = Array.isArray(receipt.items) ? receipt.items : [];
+  const [liveSettings, setLiveSettings] = useState(receipt.settings || null);
+
+  useEffect(() => {
+    if (liveSettings) return undefined;
+    let active = true;
+    fetchPublicSettings()
+      .then((data) => {
+        if (active && data) setLiveSettings(data);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [liveSettings]);
 
   if (!order?.order_number) {
     return (
@@ -31,29 +56,12 @@ const OrderReceived = () => {
     );
   }
 
-  const totalIdr = order.totals?.total_idr;
-  const statusLabel =
-    order.status === 'pending_payment'
-      ? t('checkout.receivedStatus')
-      : order.status;
-
-  let deadlineLabel = null;
-  if (order.expires_at) {
-    const deadline = new Date(order.expires_at);
-    if (!Number.isNaN(deadline.getTime())) {
-      deadlineLabel = new Intl.DateTimeFormat(
-        language === 'id' ? 'id-ID' : 'en-US',
-        { dateStyle: 'long', timeStyle: 'short' },
-      ).format(deadline);
-    }
-  }
-
   return (
     <div className="order-received-page">
       <PageMeta title={t('checkout.receivedEyebrow')} noIndex />
 
       <div className="order-received-container">
-        <header className="order-received-header">
+        <header className="order-received-header no-print">
           <p className="order-received-eyebrow">
             {t('checkout.receivedEyebrow')}
           </p>
@@ -61,70 +69,27 @@ const OrderReceived = () => {
           <p className="order-received-lead">{t('checkout.receivedLead')}</p>
         </header>
 
-        <section className="order-received-receipt" aria-labelledby="receipt-heading">
-          <h2 id="receipt-heading" className="sr-only">
-            {t('checkout.orderSummary')}
-          </h2>
-          <dl className="receipt-grid">
-            <div>
-              <dt>{t('checkout.orderNumber')}</dt>
-              <dd className="receipt-order-number">{order.order_number}</dd>
-            </div>
-            <div>
-              <dt>{t('checkout.lookupStatus')}</dt>
-              <dd>{statusLabel}</dd>
-            </div>
-            {Number.isInteger(totalIdr) ? (
-              <div>
-                <dt>{t('checkout.total')}</dt>
-                <dd>{formatCurrency(totalIdr)}</dd>
-              </div>
-            ) : null}
-            {deadlineLabel ? (
-              <div>
-                <dt>{t('checkout.paymentDeadline')}</dt>
-                <dd>{deadlineLabel}</dd>
-              </div>
-            ) : null}
-          </dl>
-        </section>
+        <InvoiceDocument
+          orderNumber={order.order_number}
+          status={order.status}
+          createdAt={receipt.createdAt || order.created_at}
+          expiresAt={order.expires_at}
+          customer={receipt.customer || { email: receipt.email }}
+          address={receipt.address}
+          shippingZoneName={receipt.shippingZoneName}
+          items={items}
+          totals={order.totals}
+          settings={liveSettings}
+          initialMethod={receipt.paymentChannel || 'qris'}
+          initialBankCode={receipt.selectedBankCode || 'BCA'}
+        />
 
-        <section className="order-received-section" aria-labelledby="next-steps-heading">
-          <h2 id="next-steps-heading">{t('checkout.nextSteps')}</h2>
-          <p>{t('checkout.receivedManualNote')}</p>
-          <p className="order-received-note">
-            {t('checkout.receivedExpiryNote')}
-          </p>
-        </section>
-
-        {items.length > 0 ? (
-          <section className="order-received-section" aria-labelledby="received-items-heading">
-            <h2 id="received-items-heading">{t('checkout.receivedItems')}</h2>
-            <ul className="received-items">
-              {items.map((item, index) => (
-                <li key={`${item.name}-${index}`}>
-                  <div>
-                    <span className="received-item-name">{item.name}</span>
-                    <span className="received-item-meta">
-                      {[item.size, item.color].filter(Boolean).join(' · ')}
-                      {item.size || item.color ? ' · ' : ''}
-                      {item.qty}×
-                    </span>
-                  </div>
-                  <span className="received-item-price">
-                    {formatCurrency(item.unit_price_idr * item.qty)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ) : null}
-
-        <div className="order-received-actions">
+        <div className="order-received-actions no-print">
           <Button
             onClick={() =>
               navigate(
                 `/order-lookup?order=${encodeURIComponent(order.order_number)}`,
+                { state: { email: receipt.email || receipt.customer?.email || '' } },
               )
             }
           >

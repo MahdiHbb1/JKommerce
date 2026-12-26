@@ -1,0 +1,561 @@
+.atelier-invoice {
+  background-color: var(--color-paper-raised);
+  border: 1px solid var(--color-line-strong);
+  border-top: 3px solid var(--color-gold-deep);
+  border-radius: 0;
+  padding: clamp(1.5rem, 4vw, 2.75rem);
+  color: var(--color-ink);
+  box-shadow: var(--shadow-card);
+}
+
+.atelier-invoice__head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.atelier-invoice__brand {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  font-weight: 600;
+  color: var(--color-brown-ink);
+}
+
+.atelier-invoice__tagline {
+  margin: 0.15rem 0 0.65rem;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-gold-deep);
+}
+
+.atelier-invoice__contact {
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: 1.6;
+  color: var(--color-ink-soft);
+}
+
+.atelier-invoice__meta {
+  text-align: right;
+}
+
+.atelier-invoice__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-brown-ink);
+}
+
+.atelier-invoice__id {
+  margin: 0.25rem 0 0.65rem;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink);
+}
+
+.atelier-invoice__status {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.28rem 0.75rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.75rem;
+  font-weight: 600;
+  border: 1px solid var(--color-line-strong);
+  background-color: var(--color-paper-deep);
+  color: var(--color-brown-ink);
+}
+
+.atelier-invoice__status.is-paid,
+.atelier-invoice__status.is-delivered {
+  background-color: #edf4ee;
+  border-color: #9ab8a0;
+  color: #214e2e;
+}
+
+.atelier-invoice__status.is-cancelled {
+  background-color: #fdf3f0;
+  border-color: #e3b4aa;
+  color: #8a2a1f;
+}
+
+/* Info Grid */
+.atelier-invoice__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem 2.5rem;
+  padding-block: 1.5rem;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.atelier-invoice__facts {
+  margin: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.atelier-invoice__facts dt,
+.atelier-invoice__section-label {
+  margin: 0 0 0.2rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-ink-faint);
+}
+
+.atelier-invoice__facts dd {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-brown-ink);
+}
+
+.atelier-invoice__recipient-name {
+  margin: 0 0 0.2rem;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-brown-ink);
+}
+
+.atelier-invoice__recipient-meta,
+.atelier-invoice__recipient-addr {
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: 1.65;
+  color: var(--color-ink-soft);
+}
+
+/* Table */
+.atelier-invoice__table-wrap {
+  overflow-x: auto;
+  padding-top: 1.25rem;
+}
+
+.atelier-invoice__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.atelier-invoice__table th {
+  text-align: left;
+  padding: 0.7rem 0.6rem;
+  border-bottom: 1px solid var(--color-line-strong);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-ink-faint);
+}
+
+.atelier-invoice__table td {
+  padding: 0.85rem 0.6rem;
+  border-bottom: 1px solid var(--color-line);
+  vertical-align: top;
+}
+
+.atelier-invoice__table .is-num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.atelier-invoice__item-name {
+  font-weight: 600;
+  color: var(--color-brown-ink);
+}
+
+.atelier-invoice__variant {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: var(--text-xs);
+  color: var(--color-ink-soft);
+}
+
+.atelier-invoice__swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  border: 1px solid var(--color-line-strong);
+  flex-shrink: 0;
+}
+
+/* Totals */
+.atelier-invoice__totals {
+  margin: 1.25rem 0 0 auto;
+  max-width: 24rem;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.atelier-invoice__totals > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: var(--text-sm);
+}
+
+.atelier-invoice__totals dt {
+  color: var(--color-ink-soft);
+}
+
+.atelier-invoice__totals dd {
+  margin: 0;
+  font-weight: 500;
+  color: var(--color-brown-ink);
+}
+
+.atelier-invoice__totals .is-grand {
+  margin-top: 0.45rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--color-line-strong);
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+.atelier-invoice__totals .is-grand dt,
+.atelier-invoice__totals .is-grand dd {
+  color: var(--color-brown-ink);
+  font-weight: 600;
+}
+
+.atelier-invoice__tax-note {
+  margin: 0.25rem 0 0;
+  text-align: right;
+  font-size: 0.75rem;
+  color: var(--color-ink-faint);
+}
+
+/* Payment Panel */
+.atelier-invoice__payment {
+  margin-top: 2rem;
+  padding: 1.5rem;
+  background-color: var(--color-paper);
+  border: 1px solid var(--color-line-strong);
+}
+
+.atelier-invoice__payment-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+  margin-bottom: 1.25rem;
+}
+
+.atelier-invoice__payment-head h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  color: var(--color-brown-ink);
+}
+
+.atelier-invoice__method-tabs {
+  display: inline-flex;
+  padding: 0.2rem;
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-pill);
+  background-color: var(--color-paper-raised);
+}
+
+.atelier-invoice__method-tabs button {
+  min-height: 36px;
+  padding: 0 0.95rem;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--color-ink-soft);
+  transition:
+    background-color 150ms var(--ease-out),
+    color 150ms var(--ease-out);
+}
+
+.atelier-invoice__method-tabs button.is-active {
+  background-color: var(--color-brown-ink);
+  color: var(--color-paper);
+}
+
+/* QRIS Block */
+.atelier-invoice__qris {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: center;
+}
+
+.atelier-invoice__qris-card {
+  background-color: #ffffff;
+  border: 1px solid var(--color-line-strong);
+  padding: 0.85rem;
+  text-align: center;
+}
+
+.atelier-invoice__qris-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.7rem;
+  color: #1c1917;
+  padding-bottom: 0.45rem;
+  margin-bottom: 0.45rem;
+  border-bottom: 1px solid #e7e0d4;
+}
+
+.atelier-invoice__qris-svg svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.atelier-invoice__qris-merchant {
+  margin: 0.45rem 0 0.1rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #1c1917;
+}
+
+.atelier-invoice__qris-city {
+  margin: 0;
+  font-size: 0.65rem;
+  color: #5c5346;
+}
+
+.atelier-invoice__amount-label {
+  margin: 0 0 0.25rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-ink-faint);
+}
+
+.atelier-invoice__copy-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.atelier-invoice__amount {
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+  color: var(--color-brown-ink);
+}
+
+.atelier-invoice__copy-btn {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0 0.65rem;
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-xs);
+  background-color: var(--color-paper-raised);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--color-brown-ink);
+  transition: background-color 150ms var(--ease-out);
+}
+
+.atelier-invoice__copy-btn:hover {
+  background-color: var(--color-paper-deep);
+}
+
+.atelier-invoice__pay-note {
+  margin: 0.85rem 0 0.5rem;
+  font-size: var(--text-xs);
+  line-height: 1.65;
+  color: var(--color-ink-soft);
+}
+
+.atelier-invoice__apps {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--color-gold-deep);
+}
+
+/* Bank Transfer Block */
+.atelier-invoice__bank-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 0.85rem;
+}
+
+.atelier-invoice__bank-card {
+  padding: 0.9rem 1rem;
+  background-color: var(--color-paper-raised);
+  border: 1px solid var(--color-line);
+}
+
+.atelier-invoice__bank-card.is-selected {
+  border-color: var(--color-brown-ink);
+  box-shadow: inset 0 0 0 1px var(--color-brown-ink);
+}
+
+.atelier-invoice__bank-select {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  color: var(--color-brown-ink);
+}
+
+.atelier-invoice__bank-select strong {
+  font-size: var(--text-sm);
+}
+
+.atelier-invoice__bank-select span {
+  font-size: 0.72rem;
+  color: var(--color-ink-faint);
+}
+
+.atelier-invoice__bank-num-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.65rem;
+}
+
+.atelier-invoice__bank-num {
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--color-brown-ink);
+}
+
+.atelier-invoice__bank-holder {
+  margin: 0.35rem 0 0;
+  font-size: 0.72rem;
+  color: var(--color-ink-soft);
+}
+
+.atelier-invoice__bank-total {
+  margin-top: 1rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--color-line);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: var(--text-sm);
+}
+
+.atelier-invoice__demo-note {
+  margin: 1rem 0 0;
+  font-size: 0.72rem;
+  line-height: 1.55;
+  color: var(--color-ink-faint);
+}
+
+/* Action Bar */
+.atelier-invoice__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.75rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--color-line);
+}
+
+.atelier-invoice__action-primary,
+.atelier-invoice__action-outline {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0 1.35rem;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    background-color 150ms var(--ease-out),
+    border-color 150ms var(--ease-out);
+}
+
+.atelier-invoice__action-primary {
+  background-color: var(--color-brown-ink);
+  border: 1px solid var(--color-brown-ink);
+  color: var(--color-paper);
+}
+
+.atelier-invoice__action-primary:hover {
+  background-color: var(--color-obsidian);
+}
+
+.atelier-invoice__action-outline {
+  background-color: transparent;
+  border: 1px solid var(--color-line-strong);
+  color: var(--color-brown-ink);
+}
+
+.atelier-invoice__action-outline:hover {
+  background-color: var(--color-paper-deep);
+}
+
+@media (max-width: 680px) {
+  .atelier-invoice__meta {
+    text-align: left;
+  }
+
+  .atelier-invoice__grid,
+  .atelier-invoice__qris {
+    grid-template-columns: 1fr;
+  }
+
+  .atelier-invoice__qris-card {
+    max-width: 240px;
+    margin-inline: auto;
+  }
+}
+
+/* Print-ready A4 Invoice */
+@media print {
+  body {
+    background: #ffffff !important;
+  }
+
+  header,
+  footer,
+  nav,
+  .mobile-bottom-nav,
+  .site-header,
+  .site-footer,
+  .no-print {
+    display: none !important;
+  }
+
+  .atelier-invoice {
+    border: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+  }
+
+  .atelier-invoice__payment {
+    background: #ffffff !important;
+    break-inside: avoid;
+  }
+}

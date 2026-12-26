@@ -9,8 +9,34 @@ import {
   fetchPublicSettings,
   fetchShippingZones,
 } from '../../lib/db/catalog.js';
+import { getColorPreview } from '../../lib/colorPreview';
+import { saveOrderReceipt } from '../../lib/receiptStore';
 import { computeTotals } from '../../../supabase/functions/_shared/pricing';
 import './Checkout.css';
+
+const DEFAULT_BANK_ACCOUNTS = [
+  {
+    code: 'BCA',
+    bank: 'Bank BCA',
+    account_number: '0158 2940 11',
+    account_holder: 'PT Janoer Koening Atelier',
+    branch: 'KCU Surakarta',
+  },
+  {
+    code: 'MANDIRI',
+    bank: 'Bank Mandiri',
+    account_number: '1380 0241 9088 2',
+    account_holder: 'PT Janoer Koening Atelier',
+    branch: 'KC Solo Slamet Riyadi',
+  },
+  {
+    code: 'BNI',
+    bank: 'Bank BNI',
+    account_number: '0891 4420 55',
+    account_holder: 'PT Janoer Koening Atelier',
+    branch: 'KC Yogyakarta',
+  },
+];
 
 // Versi kata persetujuan checkout. Ganti dengan versi dokumen legal yang
 // terbit saat halaman Syarat & Ketentuan/Kebijakan Privasi tersedia.
@@ -64,6 +90,8 @@ const Checkout = () => {
   const [settings, setSettings] = useState(null);
   const [shippingInfo, setShippingInfo] = useState(EMPTY_SHIPPING_INFO);
   const [formErrors, setFormErrors] = useState({});
+  const [paymentChannel, setPaymentChannel] = useState('qris'); // 'qris' | 'bank_transfer'
+  const [selectedBankCode, setSelectedBankCode] = useState('BCA');
   const [consent, setConsent] = useState({ tos: false, privacy: false });
   const [submitError, setSubmitError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -150,6 +178,13 @@ const Checkout = () => {
   const hasZones = provinceOptions.length > 0;
   const taxMode = settings?.tax?.mode || 'included';
   const taxRate = settings?.tax?.rate_percent ?? 0;
+  const bankAccounts =
+    Array.isArray(settings?.payment?.bank_accounts) &&
+    settings.payment.bank_accounts.length > 0
+      ? settings.payment.bank_accounts
+      : DEFAULT_BANK_ACCOUNTS;
+  const selectedBank =
+    bankAccounts.find((acct) => acct.code === selectedBankCode) || bankAccounts[0];
 
   const subtotal = cart.reduce(
     (sum, item) => sum + unitPriceOf(item) * Number(item.quantity),
@@ -288,6 +323,10 @@ const Checkout = () => {
     }
 
     const legal = settings?.legal || {};
+    const paymentNote =
+      paymentChannel === 'qris'
+        ? 'Pembayaran: QRIS'
+        : `Pembayaran: Transfer Bank ${selectedBank?.bank || 'BCA'}`;
     const payload = {
       items: cart.map((item) => ({
         variant_id: item.variantId,
@@ -306,6 +345,7 @@ const Checkout = () => {
         province: shippingInfo.province,
         postal_code: shippingInfo.postalCode.trim(),
         country: 'ID',
+        note: paymentNote,
       },
       payment_preference: 'manual',
       accepts: {
@@ -332,14 +372,23 @@ const Checkout = () => {
 
     try {
       const createdOrder = await createOrder(payload);
+      const receiptBundle = {
+        order: createdOrder,
+        items: orderItemsSnapshot,
+        email: payload.customer.email,
+        customer: payload.customer,
+        address: payload.address,
+        shippingZoneName: selectedZone?.name || '',
+        settings,
+        paymentChannel,
+        selectedBankCode: selectedBank?.code || 'BCA',
+        createdAt: new Date().toISOString(),
+      };
+      saveOrderReceipt(createdOrder.order_number, receiptBundle);
       submittedRef.current = true;
       clearCart();
       navigate('/order-received', {
-        state: {
-          order: createdOrder,
-          items: orderItemsSnapshot,
-          email: payload.customer.email,
-        },
+        state: receiptBundle,
       });
     } catch (error) {
       console.error('Checkout: create-order gagal', error);
@@ -351,21 +400,31 @@ const Checkout = () => {
 
   const renderSummaryItems = () => (
     <ul className="summary-items">
-      {cart.map((item) => (
-        <li key={item.cartItemId || `${item.id}-${item.selectedSize}-${item.selectedColor}`}>
-          <div className="summary-item-main">
-            <span className="summary-item-name">{item.name}</span>
-            <span className="summary-item-meta">
-              {[item.selectedSize, item.selectedColor].filter(Boolean).join(' · ')}
-              {item.selectedSize || item.selectedColor ? ' · ' : ''}
-              {item.quantity}×
+      {cart.map((item) => {
+        const preview = item.selectedColor ? getColorPreview(item.selectedColor) : null;
+        return (
+          <li key={item.cartItemId || `${item.id}-${item.selectedSize}-${item.selectedColor}`}>
+            <div className="summary-item-main">
+              <span className="summary-item-name">{item.name}</span>
+              <span className="summary-item-meta">
+                {preview ? (
+                  <span
+                    className="summary-color-swatch"
+                    style={{ backgroundColor: preview.swatch }}
+                    aria-hidden="true"
+                  />
+                ) : null}
+                {[item.selectedSize, item.selectedColor].filter(Boolean).join(' · ')}
+                {item.selectedSize || item.selectedColor ? ' · ' : ''}
+                {item.quantity}×
+              </span>
+            </div>
+            <span className="summary-item-price">
+              {formatCurrency(unitPriceOf(item) * Number(item.quantity))}
             </span>
-          </div>
-          <span className="summary-item-price">
-            {formatCurrency(unitPriceOf(item) * Number(item.quantity))}
-          </span>
-        </li>
-      ))}
+          </li>
+        );
+      })}
     </ul>
   );
 
@@ -778,15 +837,92 @@ const Checkout = () => {
                       <h2 id="confirm-payment-heading">
                         {t('checkout.paymentMethod')}
                       </h2>
+                      <p>{t('checkout.paymentChannelHint')}</p>
                     </div>
-                    <div className="payment-card">
-                      <p className="payment-card-title">
-                        {t('checkout.paymentManualTitle')}
-                      </p>
-                      <p className="payment-card-body">
-                        {t('checkout.paymentManualDesc')}
-                      </p>
+
+                    <div
+                      className="payment-methods"
+                      role="radiogroup"
+                      aria-labelledby="confirm-payment-heading"
+                    >
+                      <label
+                        className={`payment-option${paymentChannel === 'qris' ? ' is-active' : ''}`}
+                      >
+                        <input
+                          type="radio"
+                          name="paymentChannel"
+                          value="qris"
+                          checked={paymentChannel === 'qris'}
+                          onChange={() => setPaymentChannel('qris')}
+                        />
+                        <div className="payment-option__body">
+                          <div className="payment-option__top">
+                            <span className="payment-option__title">
+                              {t('checkout.methodQrisTitle')}
+                            </span>
+                            <span className="payment-option__badge">Instan</span>
+                          </div>
+                          <p className="payment-option__desc">
+                            {t('checkout.methodQrisDesc')}
+                          </p>
+                        </div>
+                      </label>
+
+                      <label
+                        className={`payment-option${paymentChannel === 'bank_transfer' ? ' is-active' : ''}`}
+                      >
+                        <input
+                          type="radio"
+                          name="paymentChannel"
+                          value="bank_transfer"
+                          checked={paymentChannel === 'bank_transfer'}
+                          onChange={() => setPaymentChannel('bank_transfer')}
+                        />
+                        <div className="payment-option__body">
+                          <div className="payment-option__top">
+                            <span className="payment-option__title">
+                              {t('checkout.methodBankTitle')}
+                            </span>
+                            <span className="payment-option__badge">
+                              {bankAccounts.map((b) => b.code).join(' · ')}
+                            </span>
+                          </div>
+                          <p className="payment-option__desc">
+                            {t('checkout.methodBankDesc')}
+                          </p>
+                        </div>
+                      </label>
                     </div>
+
+                    {paymentChannel === 'bank_transfer' ? (
+                      <div className="bank-picker" role="group" aria-label={t('checkout.chooseBank')}>
+                        {bankAccounts.map((acct) => {
+                          const isSelected = selectedBank?.code === acct.code;
+                          return (
+                            <button
+                              key={acct.code}
+                              type="button"
+                              aria-pressed={isSelected}
+                              onClick={() => setSelectedBankCode(acct.code)}
+                              className={`bank-picker__btn${isSelected ? ' is-active' : ''}`}
+                            >
+                              <strong>{acct.bank}</strong>
+                              <span className="tabular-nums">{acct.account_number}</span>
+                              <small>a.n. {acct.account_holder}</small>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <div className="payment-card">
+                        <p className="payment-card-title">
+                          {t('checkout.qrisPreviewTitle')}
+                        </p>
+                        <p className="payment-card-body">
+                          {t('checkout.qrisPreviewBody')}
+                        </p>
+                      </div>
+                    )}
                   </section>
 
                   <section

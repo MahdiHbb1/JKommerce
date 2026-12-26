@@ -8,6 +8,9 @@ import OrderTimeline, {
   getOrderStatusKey,
   isCancellableStatus,
 } from '../../components/OrderTimeline/OrderTimeline';
+import InvoiceDocument from '../../components/Invoice/InvoiceDocument';
+import { fetchPublicSettings } from '../../lib/db/catalog.js';
+import { loadOrderReceipt } from '../../lib/receiptStore';
 import './OrderHistory.css';
 
 const orderAmount = (order, key) =>
@@ -30,6 +33,8 @@ const OrderHistory = () => {
   } = useOrders();
   const { t, formatCurrency, formatDate } = useTranslation();
   const [expandedOrder, setExpandedOrder] = useState(null);
+  const [invoiceOrder, setInvoiceOrder] = useState(null);
+  const [storeSettings, setStoreSettings] = useState(null);
   const [cancelTarget, setCancelTarget] = useState(null);
   const [cancellingOrder, setCancellingOrder] = useState(null);
   const [statusOverrides, setStatusOverrides] = useState({});
@@ -42,6 +47,19 @@ const OrderHistory = () => {
       cancelHeadingRef.current?.focus();
     }
   }, [cancelTarget]);
+
+  useEffect(() => {
+    if (!invoiceOrder || storeSettings) return undefined;
+    let active = true;
+    fetchPublicSettings()
+      .then((data) => {
+        if (active && data) setStoreSettings(data);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [invoiceOrder, storeSettings]);
 
   useEffect(() => {
     if (!cancelTarget) return undefined;
@@ -363,6 +381,17 @@ const OrderHistory = () => {
             ) : null}
 
             <div className="order-actions">
+              <button
+                type="button"
+                className="btn btn-primary btn-medium"
+                onClick={() =>
+                  setInvoiceOrder((prev) => (prev === orderNumber ? null : orderNumber))
+                }
+              >
+                {invoiceOrder === orderNumber
+                  ? t('invoice.hideInvoice')
+                  : t('invoice.viewInvoice')}
+              </button>
               <Link
                 to={`/order-lookup?order=${encodeURIComponent(orderNumber)}`}
                 state={{ email: order.email }}
@@ -374,6 +403,50 @@ const OrderHistory = () => {
                 {t('cart.continueShopping')}
               </Link>
             </div>
+
+            {invoiceOrder === orderNumber ? (() => {
+              const cached = loadOrderReceipt(orderNumber);
+              return (
+                <div style={{ marginTop: '1.5rem' }}>
+                  <InvoiceDocument
+                    orderNumber={orderNumber}
+                    status={status}
+                    createdAt={order.orderDate}
+                    expiresAt={order.expiresAt}
+                    customer={{
+                      name: order.customerName || shippingInfo.fullName,
+                      email: order.email,
+                      phone: shippingInfo.phone,
+                    }}
+                    address={
+                      hasAddress
+                        ? {
+                            recipient: shippingInfo.fullName,
+                            phone: shippingInfo.phone,
+                            full_address: shippingInfo.address,
+                            city: shippingInfo.city,
+                            province: shippingInfo.province,
+                            postal_code: shippingInfo.postalCode,
+                          }
+                        : cached?.address
+                    }
+                    shippingZoneName={cached?.shippingZoneName}
+                    items={items.length > 0 ? items : cached?.items || []}
+                    totals={{
+                      subtotal_idr: orderAmount(order, 'subtotal'),
+                      shipping_idr: orderAmount(order, 'shipping'),
+                      discount_idr: orderAmount(order, 'discount'),
+                      tax_idr: orderAmount(order, 'tax'),
+                      total_idr: orderAmount(order, 'total'),
+                      tax_mode: order.taxMode || 'included',
+                    }}
+                    settings={storeSettings || cached?.settings}
+                    initialMethod={cached?.paymentChannel || 'qris'}
+                    initialBankCode={cached?.selectedBankCode || 'BCA'}
+                  />
+                </div>
+              );
+            })() : null}
           </div>
         ) : null}
       </article>

@@ -121,9 +121,9 @@
 /* Sections and forms */
 .checkout-section {
   padding: 1.75rem;
-  border: 1px solid var(--border-color);
-  border-radius: 2px;
-  background-color: #fffdf9;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-paper-raised);
 }
 
 .checkout-section + .checkout-section {
@@ -183,15 +183,16 @@
 .form-group select,
 .form-group textarea {
   width: 100%;
-  padding: 0.72rem 0.85rem;
-  border: 1px solid #d9cdbd;
-  border-radius: 2px;
-  background-color: #ffffff;
-  color: var(--text-primary);
+  min-height: 44px;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-xs);
+  background-color: var(--color-paper);
+  color: var(--color-ink);
   font-family: inherit;
   font-size: 0.95rem;
   line-height: 1.4;
-  transition: border-color 150ms ease, box-shadow 150ms ease;
+  transition: border-color 150ms var(--ease-out);
 }
 
 .form-group textarea {
@@ -333,6 +334,138 @@
   color: var(--text-secondary);
 }
 
+.payment-methods {
+  display: grid;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.payment-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-xs);
+  background-color: var(--color-paper);
+  cursor: pointer;
+  transition:
+    border-color 150ms var(--ease-out),
+    background-color 150ms var(--ease-out);
+}
+
+.payment-option:hover {
+  border-color: var(--color-brown-ink);
+}
+
+.payment-option.is-active {
+  border-color: var(--color-brown-ink);
+  box-shadow: inset 0 0 0 1px var(--color-brown-ink);
+  background-color: var(--color-paper-deep);
+}
+
+.payment-option input[type='radio'] {
+  width: 18px;
+  height: 18px;
+  margin-top: 0.15rem;
+  flex-shrink: 0;
+  accent-color: var(--color-brown-ink);
+}
+
+.payment-option__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.payment-option__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.payment-option__title {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--color-brown-ink);
+}
+
+.payment-option__badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.55rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-paper-raised);
+  border: 1px solid var(--color-line-strong);
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--color-gold-deep);
+}
+
+.payment-option__desc {
+  margin: 0.3rem 0 0;
+  font-size: 0.84rem;
+  line-height: 1.55;
+  color: var(--color-ink-soft);
+}
+
+.bank-picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 0.65rem;
+}
+
+.bank-picker__btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.18rem;
+  padding: 0.85rem 0.95rem;
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-xs);
+  background-color: var(--color-paper);
+  color: var(--color-brown-ink);
+  text-align: left;
+  transition:
+    border-color 150ms var(--ease-out),
+    background-color 150ms var(--ease-out);
+}
+
+.bank-picker__btn:hover {
+  border-color: var(--color-brown-ink);
+}
+
+.bank-picker__btn.is-active {
+  border-color: var(--color-brown-ink);
+  box-shadow: inset 0 0 0 1px var(--color-brown-ink);
+  background-color: var(--color-paper-deep);
+}
+
+.bank-picker__btn strong {
+  font-size: 0.88rem;
+}
+
+.bank-picker__btn span {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.bank-picker__btn small {
+  font-size: 0.72rem;
+  color: var(--color-ink-faint);
+}
+
+.summary-color-swatch {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 0.35rem;
+  border-radius: 999px;
+  border: 1px solid var(--color-line-strong);
+  vertical-align: middle;
+}
+
 /* Consent */
 .consent-row {
   display: flex;
@@ -378,9 +511,9 @@
 
 /* Summary */
 .order-summary {
-  border: 1px solid var(--border-color);
-  border-radius: 2px;
-  background-color: #fffdf9;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-paper-raised);
 }
 
 .summary-heading {
@@ -554,9 +687,9 @@
 .checkout-state,
 .checkout-notice {
   padding: 1.35rem 1.5rem;
-  border: 1px solid var(--border-color);
-  border-radius: 2px;
-  background-color: #fffdf9;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-paper-raised);
   margin-bottom: 1.5rem;
 }
 

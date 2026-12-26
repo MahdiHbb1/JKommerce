@@ -8,6 +8,9 @@ import OrderTimeline, {
   getOrderStatusKey,
   isCancellableStatus,
 } from '../../components/OrderTimeline/OrderTimeline';
+import InvoiceDocument from '../../components/Invoice/InvoiceDocument';
+import { fetchPublicSettings } from '../../lib/db/catalog.js';
+import { loadOrderReceipt } from '../../lib/receiptStore';
 import './OrderLookup.css';
 
 const cancelErrorKey = (code) => {
@@ -41,6 +44,8 @@ const OrderLookup = () => {
   const [cancelTarget, setCancelTarget] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
   const [cancelMessage, setCancelMessage] = useState(null);
+  const [showInvoice, setShowInvoice] = useState(false);
+  const [storeSettings, setStoreSettings] = useState(null);
   const resultHeadingRef = useRef(null);
   const cancelHeadingRef = useRef(null);
   const cancelTriggerRef = useRef(null);
@@ -50,6 +55,19 @@ const OrderLookup = () => {
       resultHeadingRef.current?.focus();
     }
   }, [lookupResult?.order_number]);
+
+  useEffect(() => {
+    if (!showInvoice || storeSettings) return undefined;
+    let active = true;
+    fetchPublicSettings()
+      .then((data) => {
+        if (active && data) setStoreSettings(data);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [showInvoice, storeSettings]);
 
   useEffect(() => {
     if (cancelTarget) {
@@ -124,9 +142,18 @@ const OrderLookup = () => {
         return;
       }
 
-      const response = await fetch(
-        `${supabaseUrl}/functions/v1/lookup-order`,
-        {
+      let response;
+      if (import.meta.env.DEV) {
+        response = await fetch('/__dev_functions/lookup-order', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            order_number: trimmedOrderNumber,
+            email: trimmedEmail,
+          }),
+        });
+      } else {
+        response = await fetch(`${supabaseUrl}/functions/v1/lookup-order`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -137,8 +164,8 @@ const OrderLookup = () => {
             order_number: trimmedOrderNumber,
             email: trimmedEmail,
           }),
-        },
-      );
+        });
+      }
 
       let data = null;
       try {
@@ -437,10 +464,39 @@ const OrderLookup = () => {
             ) : null}
 
             <div className="lookup-footer-actions">
+              <Button
+                type="button"
+                variant="primary"
+                onClick={() => setShowInvoice((prev) => !prev)}
+              >
+                {showInvoice ? t('invoice.hideInvoice') : t('invoice.viewInvoice')}
+              </Button>
               <Link to="/shop" className="btn btn-outline btn-medium">
                 {t('cart.continueShopping')}
               </Link>
             </div>
+
+            {showInvoice ? (() => {
+              const cached = loadOrderReceipt(lookupResult.order_number);
+              return (
+                <div style={{ marginTop: '1.75rem' }}>
+                  <InvoiceDocument
+                    orderNumber={lookupResult.order_number}
+                    status={lookupResult.status}
+                    createdAt={lookupResult.created_at}
+                    expiresAt={lookupResult.expires_at}
+                    customer={lookupResult.customer || cached?.customer || { email: verifiedEmail }}
+                    address={lookupResult.address || cached?.address}
+                    shippingZoneName={cached?.shippingZoneName}
+                    items={lookupResult.items || cached?.items || []}
+                    totals={lookupResult.totals}
+                    settings={storeSettings || cached?.settings}
+                    initialMethod={cached?.paymentChannel || 'qris'}
+                    initialBankCode={cached?.selectedBankCode || 'BCA'}
+                  />
+                </div>
+              );
+            })() : null}
           </section>
         ) : null}
       </div>

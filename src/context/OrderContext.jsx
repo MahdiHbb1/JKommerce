@@ -193,15 +193,25 @@ export const OrderProvider = ({ children }) => {
 
     let response;
     try {
-      response = await fetch(`${supabaseUrl}/functions/v1/create-order`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          apikey: anonKey,
-          Authorization: `Bearer ${anonKey}`,
-        },
-        body: JSON.stringify(orderInput),
-      });
+      // Dev-only local bridge directly hits SUPABASE_DB_URL when running Vite dev server,
+      // avoiding CORS preflight 404 errors from undeployed remote Edge Functions.
+      if (import.meta.env.DEV) {
+        response = await fetch('/__dev_functions/create-order', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(orderInput),
+        });
+      } else {
+        response = await fetch(`${supabaseUrl}/functions/v1/create-order`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            apikey: anonKey,
+            Authorization: `Bearer ${anonKey}`,
+          },
+          body: JSON.stringify(orderInput),
+        });
+      }
     } catch {
       const error = new Error('network_error');
       error.code = 'network_error';
