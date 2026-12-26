@@ -468,6 +468,110 @@
   color: var(--color-ink-faint);
 }
 
+/* Manual Payment Proof Confirmation */
+.atelier-invoice__proof {
+  margin-top: 1.25rem;
+  padding-top: 1.15rem;
+  border-top: 1px dashed var(--color-line-strong);
+}
+
+.atelier-invoice__proof-toggle {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  padding: 0 1.1rem;
+  border: 1px solid var(--color-brown-ink);
+  border-radius: var(--radius-xs);
+  background-color: var(--color-paper-raised);
+  color: var(--color-brown-ink);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  transition: background-color 150ms var(--ease-out);
+}
+
+.atelier-invoice__proof-toggle:hover {
+  background-color: var(--color-paper-deep);
+}
+
+.atelier-invoice__proof-done {
+  padding: 0.95rem 1.1rem;
+  border: 1px solid #9ab8a0;
+  border-left: 3px solid #2d6a3e;
+  border-radius: 0;
+  background-color: #edf4ee;
+  color: #214e2e;
+  font-size: var(--text-xs);
+  line-height: 1.6;
+}
+
+.atelier-invoice__proof-done p {
+  margin: 0.3rem 0;
+}
+
+.atelier-invoice__proof-hint {
+  color: #365e41;
+  margin-bottom: 0.65rem !important;
+}
+
+.atelier-invoice__proof-form {
+  margin-top: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
+}
+
+.atelier-invoice__proof-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+
+.atelier-invoice__proof-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-brown-ink);
+}
+
+.atelier-invoice__proof-field input {
+  min-height: 40px;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-xs);
+  background-color: var(--color-paper-raised);
+  font-size: var(--text-xs);
+  color: var(--color-ink);
+}
+
+.atelier-invoice__proof-preview {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: var(--text-xs);
+  color: var(--color-ink-soft);
+}
+
+.atelier-invoice__proof-preview img {
+  width: 56px;
+  height: 56px;
+  object-fit: cover;
+  border: 1px solid var(--color-line-strong);
+}
+
+.atelier-invoice__proof-error {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--color-danger);
+}
+
+@media (max-width: 680px) {
+  .atelier-invoice__proof-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* Action Bar */
 .atelier-invoice__actions {
   display: flex;

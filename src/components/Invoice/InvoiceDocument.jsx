@@ -3,8 +3,12 @@ import PropTypes from 'prop-types';
 import { useTranslation } from '../../hooks/useTranslation';
 import { buildQrisPayload, renderQrisSvg } from '../../lib/qris';
 import { getColorPreview } from '../../lib/colorPreview';
+import { loadOrderReceipt, saveOrderReceipt } from '../../lib/receiptStore';
 import Icon from '../ui/Icon';
 import './InvoiceDocument.css';
+
+const ALLOWED_PROOF_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const MAX_PROOF_BYTES = 3 * 1024 * 1024; // 3 MB
 
 const DEFAULT_BUSINESS = {
   name: 'Janoer Koening Batik Atelier',
@@ -81,6 +85,18 @@ const InvoiceDocument = ({
   );
   const [qrisSvg, setQrisSvg] = useState('');
   const [copiedKey, setCopiedKey] = useState('');
+  const [proofOpen, setProofOpen] = useState(false);
+  const [proofSender, setProofSender] = useState(customer?.name || '');
+  const [proofBank, setProofBank] = useState(
+    initialMethod === 'bank_transfer' ? initialBankCode || 'BCA' : 'QRIS',
+  );
+  const [proofRef, setProofRef] = useState('');
+  const [proofFileName, setProofFileName] = useState('');
+  const [proofPreviewUrl, setProofPreviewUrl] = useState('');
+  const [proofError, setProofError] = useState('');
+  const [savedProof, setSavedProof] = useState(
+    () => loadOrderReceipt(orderNumber)?.manualProof || null,
+  );
 
   const totalIdr = Number(totals?.total_idr ?? 0);
   const subtotalIdr = Number(totals?.subtotal_idr ?? 0);
@@ -147,6 +163,55 @@ const InvoiceDocument = ({
 
   const selectedBank =
     bankAccounts.find((b) => b.code === selectedBankCode) ?? bankAccounts[0];
+
+  const handleProofFileChange = (event) => {
+    setProofError('');
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (!ALLOWED_PROOF_TYPES.includes(file.type)) {
+      setProofError('Format file harus JPG, PNG, atau WebP.');
+      return;
+    }
+    if (file.size > MAX_PROOF_BYTES) {
+      setProofError('Ukuran file maksimal 3 MB.');
+      return;
+    }
+    setProofFileName(file.name);
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setProofPreviewUrl(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleProofSubmit = (event) => {
+    event.preventDefault();
+    setProofError('');
+    if (proofSender.trim().length < 2) {
+      setProofError('Masukkan nama pengirim sesuai rekening/e-wallet.');
+      return;
+    }
+    if (!proofBank.trim()) {
+      setProofError('Pilih atau tulis bank / e-wallet asal.');
+      return;
+    }
+
+    const proofRecord = {
+      senderName: proofSender.trim(),
+      sourceChannel: proofBank.trim(),
+      reference: proofRef.trim(),
+      amountIdr: totalIdr,
+      fileName: proofFileName,
+      previewDataUrl: proofPreviewUrl.length <= 400_000 ? proofPreviewUrl : '',
+      submittedAt: new Date().toISOString(),
+    };
+    const existing = loadOrderReceipt(orderNumber) || {};
+    saveOrderReceipt(orderNumber, { ...existing, manualProof: proofRecord });
+    setSavedProof(proofRecord);
+    setProofOpen(false);
+  };
 
   const handlePrint = () => {
     window.print();
@@ -472,6 +537,104 @@ const InvoiceDocument = ({
           )}
 
           <p className="atelier-invoice__demo-note">{t('invoice.verificationNote')}</p>
+
+          {/* Manual Payment Proof Confirmation */}
+          <div className="atelier-invoice__proof no-print">
+            {savedProof ? (
+              <div className="atelier-invoice__proof-done" role="status">
+                <strong>Konfirmasi Pembayaran Tercatat</strong>
+                <p>
+                  Pengirim: {savedProof.senderName} ({savedProof.sourceChannel}) ·{' '}
+                  {formatCurrency(savedProof.amountIdr)}
+                  {savedProof.reference ? ` · Ref: ${savedProof.reference}` : ''}
+                  {savedProof.fileName ? ` · Lampiran: ${savedProof.fileName}` : ''}
+                </p>
+                <p className="atelier-invoice__proof-hint">
+                  Simpan bukti transfer asli Anda. Tim atelier akan memverifikasi mutasi
+                  dan memperbarui status pesanan ke Lunas.
+                </p>
+                <button
+                  type="button"
+                  className="atelier-invoice__copy-btn"
+                  onClick={() => setProofOpen((prev) => !prev)}
+                >
+                  {proofOpen ? 'Tutup Form' : 'Ubah Konfirmasi'}
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                className="atelier-invoice__proof-toggle"
+                aria-expanded={proofOpen}
+                onClick={() => setProofOpen((prev) => !prev)}
+              >
+                {proofOpen
+                  ? 'Tutup Form Konfirmasi Pembayaran'
+                  : 'Sudah Transfer / Scan QRIS? Konfirmasi & Unggah Bukti Bayar'}
+              </button>
+            )}
+
+            {proofOpen ? (
+              <form className="atelier-invoice__proof-form" onSubmit={handleProofSubmit} noValidate>
+                <div className="atelier-invoice__proof-grid">
+                  <label className="atelier-invoice__proof-field">
+                    <span>Nama Pengirim *</span>
+                    <input
+                      type="text"
+                      value={proofSender}
+                      onChange={(e) => setProofSender(e.target.value)}
+                      placeholder="Sesuai rekening atau e-wallet"
+                      required
+                    />
+                  </label>
+                  <label className="atelier-invoice__proof-field">
+                    <span>Bank / E-Wallet Asal *</span>
+                    <input
+                      type="text"
+                      value={proofBank}
+                      onChange={(e) => setProofBank(e.target.value)}
+                      placeholder="Contoh: BCA, Mandiri, GoPay"
+                      required
+                    />
+                  </label>
+                  <label className="atelier-invoice__proof-field">
+                    <span>No. Referensi (Opsional)</span>
+                    <input
+                      type="text"
+                      value={proofRef}
+                      onChange={(e) => setProofRef(e.target.value)}
+                      placeholder="Kode referensi transaksi"
+                    />
+                  </label>
+                  <label className="atelier-invoice__proof-field">
+                    <span>Unggah Bukti (JPG/PNG/WebP, maks. 3 MB)</span>
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      onChange={handleProofFileChange}
+                    />
+                  </label>
+                </div>
+
+                {proofPreviewUrl ? (
+                  <div className="atelier-invoice__proof-preview">
+                    <img src={proofPreviewUrl} alt="Pratinjau bukti transfer" />
+                    <span>{proofFileName}</span>
+                  </div>
+                ) : null}
+
+                {proofError ? (
+                  <p className="atelier-invoice__proof-error" role="alert">
+                    {proofError}
+                  </p>
+                ) : null}
+
+                <button type="submit" className="atelier-invoice__action-primary">
+                  Kirim Konfirmasi Pembayaran
+                </button>
+              </form>
+            ) : null}
+          </div>
         </section>
       )}
 
