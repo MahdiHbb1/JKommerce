@@ -10,6 +10,7 @@ import './ProductCard.css';
 const ProductCard = ({ product, onAddToCart, onQuickView }) => {
   const [imageError, setImageError] = useState(false);
   const [secondaryError, setSecondaryError] = useState(false);
+  const [previewColor, setPreviewColor] = useState(null);
   const { isInWishlist, toggleWishlist } = useWishlist();
   const { t } = useTranslation();
 
@@ -32,6 +33,7 @@ const ProductCard = ({ product, onAddToCart, onQuickView }) => {
   const inWishlist = isInWishlist(id);
   const hasImage = Boolean(imageSrc) && !imageError;
   const hasSecondary = Boolean(secondarySrc) && !secondaryError && hasImage;
+  const activePreview = previewColor ? getColorPreview(previewColor) : null;
 
   const controlClass =
     'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-[var(--color-ink)] transition-[color,background-color,transform] duration-150 ease-[var(--ease-out)] hover:bg-[rgba(255,255,255,0.65)] active:scale-[0.94]';
@@ -52,10 +54,26 @@ const ProductCard = ({ product, onAddToCart, onQuickView }) => {
                 width={600}
                 height={800}
                 loading="lazy"
+                style={
+                  activePreview?.filter && activePreview.filter !== 'none'
+                    ? { filter: activePreview.filter }
+                    : undefined
+                }
                 className="editorial-card__img-primary h-full w-full object-cover"
                 onError={() => setImageError(true)}
               />
-              {hasSecondary && (
+              {activePreview?.overlayOpacity > 0 && (
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0"
+                  style={{
+                    backgroundColor: activePreview.overlay,
+                    opacity: activePreview.overlayOpacity,
+                    mixBlendMode: 'soft-light',
+                  }}
+                />
+              )}
+              {hasSecondary && !previewColor && (
                 <img
                   src={secondarySrc}
                   alt=""
@@ -143,20 +161,31 @@ const ProductCard = ({ product, onAddToCart, onQuickView }) => {
           </p>
           {Array.isArray(product.colors) && product.colors.length > 0 && (
             <div
-              className="flex items-center gap-1"
+              className="flex items-center gap-1.5"
+              role="group"
               aria-label={t('product.color')}
-              title={product.colors.join(', ')}
+              onMouseLeave={() => setPreviewColor(null)}
             >
               {product.colors.slice(0, 4).map((color) => {
                 const preview = getColorPreview(color);
+                const isSelected = previewColor === color;
                 return (
-                  <span
+                  <button
                     key={color}
-                    className="h-3 w-3 rounded-full border border-[var(--color-line-strong)]"
+                    type="button"
+                    aria-label={`${t('product.color')}: ${color}`}
+                    aria-pressed={isSelected}
+                    title={color}
+                    onMouseEnter={() => setPreviewColor(color)}
+                    onClick={() => setPreviewColor((prev) => (prev === color ? null : color))}
+                    className={`h-4 w-4 rounded-full border transition-transform duration-150 ${
+                      isSelected
+                        ? 'scale-110 border-[var(--color-brown-ink)] ring-1 ring-[var(--color-gold-deep)]'
+                        : 'border-[var(--color-line-strong)] hover:scale-110'
+                    }`}
                     style={{
                       background: `linear-gradient(135deg, ${preview.swatch} 55%, ${preview.accent} 55%)`,
                     }}
-                    title={color}
                   />
                 );
               })}

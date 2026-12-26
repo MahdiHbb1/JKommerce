@@ -4,10 +4,15 @@ import Icon from '../ui/Icon';
 
 /**
  * ProductGrid Component
- * Fluid responsive grid for displaying batik products.
+ * Fluid responsive grid supporting 'gallery' (4-col) and 'editorial' (2-col) modes.
  */
-
-const ProductGrid = ({ products, onAddToCart, onQuickView, emptyMessage }) => {
+const ProductGrid = ({
+  products,
+  onAddToCart,
+  onQuickView,
+  emptyMessage,
+  density = 'gallery',
+}) => {
   if (!products || products.length === 0) {
     return (
       <div className="flex min-h-[320px] items-center justify-center rounded-[var(--radius-sm)] border border-[var(--color-line)] bg-[var(--color-paper-raised)] px-6 py-12">
@@ -28,8 +33,13 @@ const ProductGrid = ({ products, onAddToCart, onQuickView, emptyMessage }) => {
     );
   }
 
+  const gridClass =
+    density === 'editorial'
+      ? 'grid grid-cols-1 gap-8 md:grid-cols-2'
+      : 'grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4';
+
   return (
-    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+    <div className={gridClass}>
       {products.map((product) => (
         <ProductCard
           key={product.id}

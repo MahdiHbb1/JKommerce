@@ -47,6 +47,7 @@ const Shop = () => {
   const [itemsPerPage, setItemsPerPage] = useState(8);
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [sortBy, setSortBy] = useState('featured');
+  const [gridDensity, setGridDensity] = useState('gallery');
 
   const loadProducts = useCallback(async () => {
     setIsLoading(true);
@@ -327,6 +328,7 @@ const Shop = () => {
           products={paginatedProducts}
           onAddToCart={handleAddToCart}
           onQuickView={setQuickViewProduct}
+          density={gridDensity}
         />
 
         {totalPages > 1 && (
@@ -438,26 +440,47 @@ const Shop = () => {
                 })}
               </div>
 
-              <div className="flex items-center gap-2.5">
-                <label
-                  htmlFor="sort"
-                  className="text-sm font-medium text-[var(--color-ink-soft)]"
-                >
-                  {t('sort.sortBy')}:
-                </label>
-                <select
-                  id="sort"
-                  value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value)}
-                  className="min-h-[44px] rounded-[var(--radius-sm)] border border-[var(--color-line-strong)] bg-[var(--color-paper-raised)] px-3.5 py-2 text-sm text-[var(--color-ink)] focus:border-[var(--color-gold-deep)] focus:outline-none focus:ring-2 focus:ring-[var(--color-gold-deep)]/20"
-                >
-                  <option value="featured">{t('sort.featured')}</option>
-                  <option value="newest">{t('sort.newest')}</option>
-                  <option value="price-asc">{t('sort.priceLowHigh')}</option>
-                  <option value="price-desc">{t('sort.priceHighLow')}</option>
-                  <option value="name-asc">{t('sort.nameAZ')}</option>
-                  <option value="name-desc">{t('sort.nameZA')}</option>
-                </select>
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="shop-density" role="group" aria-label="Tampilan grid">
+                  <button
+                    type="button"
+                    aria-pressed={gridDensity === 'gallery'}
+                    onClick={() => setGridDensity('gallery')}
+                    className={gridDensity === 'gallery' ? 'is-active' : ''}
+                  >
+                    Galeri
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={gridDensity === 'editorial'}
+                    onClick={() => setGridDensity('editorial')}
+                    className={gridDensity === 'editorial' ? 'is-active' : ''}
+                  >
+                    Editorial
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-2.5">
+                  <label
+                    htmlFor="sort"
+                    className="text-sm font-medium text-[var(--color-ink-soft)]"
+                  >
+                    {t('sort.sortBy')}:
+                  </label>
+                  <select
+                    id="sort"
+                    value={sortBy}
+                    onChange={(e) => setSortBy(e.target.value)}
+                    className="min-h-[44px] rounded-[var(--radius-sm)] border border-[var(--color-line-strong)] bg-[var(--color-paper-raised)] px-3.5 py-2 text-sm text-[var(--color-ink)] focus:border-[var(--color-gold-deep)] focus:outline-none focus:ring-2 focus:ring-[var(--color-gold-deep)]/20"
+                  >
+                    <option value="featured">{t('sort.featured')}</option>
+                    <option value="newest">{t('sort.newest')}</option>
+                    <option value="price-asc">{t('sort.priceLowHigh')}</option>
+                    <option value="price-desc">{t('sort.priceHighLow')}</option>
+                    <option value="name-asc">{t('sort.nameAZ')}</option>
+                    <option value="name-desc">{t('sort.nameZA')}</option>
+                  </select>
+                </div>
               </div>
             </div>
 
