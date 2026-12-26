@@ -1,32 +1,43 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import PropTypes from 'prop-types';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useCart } from '../../context/CartContext';
 import { useTranslation } from '../../hooks/useTranslation';
 import CartItem from './CartItem';
 import Button from '../ui/Button';
+import Icon from '../ui/Icon';
 
 /**
  * CartDrawer Component
- * Slide-in shopping cart drawer with backdrop overlay
+ * Editorial slide-over shopping bag with focus management, Escape close,
+ * warm archival paper surfaces, and proper cartItemId handling.
  */
 
 const CartDrawer = ({ isOpen, onClose }) => {
   const navigate = useNavigate();
-  const { t } = useTranslation();
+  const { t, formatCurrency } = useTranslation();
   const { cartItems: cart, updateQuantity, removeFromCart, getTotalPrice, getTotalItems } = useCart();
+  const closeButtonRef = useRef(null);
+  const previousFocusRef = useRef(null);
 
-  // Prevent body scroll when drawer is open
   useEffect(() => {
     if (isOpen) {
+      previousFocusRef.current = document.activeElement;
       document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = 'unset';
+      const timer = window.setTimeout(() => {
+        closeButtonRef.current?.focus();
+      }, 0);
+      return () => {
+        window.clearTimeout(timer);
+        document.body.style.overflow = 'unset';
+        if (previousFocusRef.current && typeof previousFocusRef.current.focus === 'function') {
+          previousFocusRef.current.focus();
+        }
+      };
     }
 
-    return () => {
-      document.body.style.overflow = 'unset';
-    };
+    document.body.style.overflow = 'unset';
+    return undefined;
   }, [isOpen]);
 
   useEffect(() => {
@@ -44,92 +55,38 @@ const CartDrawer = ({ isOpen, onClose }) => {
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
-  // Handle checkout
   const handleCheckout = () => {
     onClose();
     navigate('/checkout');
   };
 
-  // Handle continue shopping
   const handleContinueShopping = () => {
     onClose();
     navigate('/shop');
   };
 
-  // Format price as Indonesian Rupiah
-  const formatPrice = (price) => {
-    return new Intl.NumberFormat('id-ID', {
-      style: 'currency',
-      currency: 'IDR',
-      minimumFractionDigits: 0,
-    }).format(price);
-  };
+  const formattedSubtotal = formatCurrency
+    ? formatCurrency(getTotalPrice())
+    : new Intl.NumberFormat('id-ID', {
+        style: 'currency',
+        currency: 'IDR',
+        minimumFractionDigits: 0,
+      }).format(getTotalPrice());
 
-  // Close icon SVG
-  const CloseIcon = () => (
-    <svg
-      className="w-6 h-6"
-      fill="none"
-      stroke="currentColor"
-      viewBox="0 0 24 24"
-    >
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth={2}
-        d="M6 18L18 6M6 6l12 12"
-      />
-    </svg>
-  );
-
-  // Empty cart icon SVG
-  const EmptyCartIcon = () => (
-    <svg
-      className="w-24 h-24 text-neutral-300"
-      fill="none"
-      stroke="currentColor"
-      viewBox="0 0 24 24"
-    >
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth={1.5}
-        d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"
-      />
-    </svg>
-  );
-
-  // Shopping bag icon SVG
-  const ShoppingBagIcon = () => (
-    <svg
-      className="w-5 h-5"
-      fill="none"
-      stroke="currentColor"
-      viewBox="0 0 24 24"
-    >
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth={2}
-        d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"
-      />
-    </svg>
-  );
+  const totalItems = getTotalItems();
 
   return (
     <>
-      {/* Backdrop Overlay */}
       <div
-        className={`fixed inset-0 bg-black/50 z-40 transition-opacity duration-300 ${
+        className={`fixed inset-0 z-40 bg-[rgba(28,25,23,0.48)] transition-opacity duration-300 ease-[var(--ease-out)] ${
           isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'
         }`}
         onClick={onClose}
         aria-hidden="true"
       />
 
-      {/* Drawer */}
       <div
-        className={`fixed top-0 right-0 h-full w-full sm:w-[400px] bg-white shadow-2xl z-50 flex flex-col transition-transform duration-300 ease-out ${
+        className={`fixed right-0 top-0 z-50 flex h-full w-full flex-col border-l border-[var(--color-line)] bg-[var(--color-paper)] shadow-[var(--shadow-panel)] transition-transform duration-[340ms] ease-[var(--ease-drawer)] sm:w-[440px] ${
           isOpen ? 'translate-x-0' : 'translate-x-full'
         }`}
         role="dialog"
@@ -138,39 +95,40 @@ const CartDrawer = ({ isOpen, onClose }) => {
         aria-hidden={!isOpen}
         inert={!isOpen ? '' : undefined}
       >
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-neutral-200 bg-white">
+        <div className="flex items-center justify-between border-b border-[var(--color-line)] bg-[var(--color-paper-raised)] px-6 py-4">
           <h2
             id="cart-drawer-title"
-            className="text-xl font-bold text-neutral-900 flex items-center gap-2"
+            className="flex items-center gap-2.5 font-serif text-xl font-semibold text-[var(--color-brown-ink)]"
           >
-            <ShoppingBagIcon />
-            {t('cart.title')}
-            {getTotalItems() > 0 && (
-              <span className="ml-1 text-sm font-normal text-neutral-600">
-                ({getTotalItems()})
+            <Icon name="bag" size={20} />
+            <span>{t('cart.title')}</span>
+            {totalItems > 0 && (
+              <span className="font-sans text-sm font-normal tabular-nums text-[var(--color-ink-soft)]">
+                ({totalItems})
               </span>
             )}
           </h2>
           <button
+            ref={closeButtonRef}
+            type="button"
             onClick={onClose}
-            className="p-2 text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 rounded-full transition-colors"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-[var(--color-ink-soft)] transition-colors duration-150 hover:bg-[var(--color-paper-deep)] hover:text-[var(--color-ink)]"
             aria-label={t('common.close')}
           >
-            <CloseIcon />
+            <Icon name="close" size={20} />
           </button>
         </div>
 
-        {/* Body - Scrollable Cart Items */}
-        <div className="flex-1 overflow-y-auto px-6 py-4">
+        <div className="flex-1 overflow-y-auto px-6">
           {cart.length === 0 ? (
-            // Empty State
-            <div className="flex flex-col items-center justify-center h-full text-center py-12">
-              <EmptyCartIcon />
-              <h3 className="mt-6 text-lg font-semibold text-neutral-900">
+            <div className="flex h-full flex-col items-center justify-center py-16 text-center">
+              <span className="mb-5 flex h-16 w-16 items-center justify-center rounded-full border border-[var(--color-line)] bg-[var(--color-paper-raised)] text-[var(--color-ink-soft)]">
+                <Icon name="bagOpen" size={28} />
+              </span>
+              <h3 className="font-serif text-xl font-semibold text-[var(--color-brown-ink)]">
                 {t('cart.empty')}
               </h3>
-              <p className="mt-2 text-sm text-neutral-600 max-w-xs">
+              <p className="mt-2 max-w-xs text-sm leading-relaxed text-[var(--color-ink-soft)]">
                 {t('cart.emptyMessage')}
               </p>
               <Button
@@ -183,38 +141,36 @@ const CartDrawer = ({ isOpen, onClose }) => {
               </Button>
             </div>
           ) : (
-            // Cart Items
-            <div className="space-y-0">
+            <div>
               {cart.map((item) => (
                 <CartItem
-                  key={item.id}
+                  key={item.cartItemId || item.id}
                   item={item}
                   onUpdateQuantity={updateQuantity}
                   onRemove={removeFromCart}
+                  onNavigate={onClose}
                 />
               ))}
             </div>
           )}
         </div>
 
-        {/* Footer - Sticky Bottom with Subtotal and Checkout */}
         {cart.length > 0 && (
-          <div className="border-t border-neutral-200 bg-white px-6 py-4 space-y-4">
-            {/* Subtotal */}
-            <div className="flex items-center justify-between">
-              <span className="text-base font-medium text-neutral-700">{t('cart.subtotal')}:</span>
-              <span className="text-2xl font-bold text-primary-600">
-                {formatPrice(getTotalPrice())}
+          <div className="space-y-4 border-t border-[var(--color-line)] bg-[var(--color-paper-raised)] px-6 py-5">
+            <div className="flex items-baseline justify-between gap-4">
+              <span className="text-sm font-medium text-[var(--color-ink-soft)]">
+                {t('cart.subtotal')}
+              </span>
+              <span className="font-serif text-2xl font-semibold tabular-nums text-[var(--color-brown-ink)]">
+                {formattedSubtotal}
               </span>
             </div>
 
-            {/* Shipping Notice */}
-            <p className="text-xs text-neutral-600 text-center">
+            <p className="text-xs leading-relaxed text-[var(--color-ink-soft)]">
               {t('cart.shippingNotice')}
             </p>
 
-            {/* Action Buttons */}
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               <Button
                 variant="primary"
                 size="lg"
@@ -223,14 +179,22 @@ const CartDrawer = ({ isOpen, onClose }) => {
               >
                 {t('cart.proceedCheckout')}
               </Button>
-              <Button
-                variant="ghost"
-                size="md"
-                fullWidth
-                onClick={handleContinueShopping}
-              >
-                {t('cart.continueShopping')}
-              </Button>
+              <div className="flex items-center justify-between gap-2">
+                <Link
+                  to="/cart"
+                  onClick={onClose}
+                  className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-[var(--radius-sm)] border border-[var(--color-line-strong)] px-3 text-sm font-medium text-[var(--color-brown-ink)] transition-colors duration-150 hover:bg-[var(--color-paper-deep)]"
+                >
+                  {t('cart.viewFullCart')}
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleContinueShopping}
+                  className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-[var(--radius-sm)] px-3 text-sm font-medium text-[var(--color-ink-soft)] transition-colors duration-150 hover:bg-[var(--color-paper-deep)] hover:text-[var(--color-brown-ink)]"
+                >
+                  {t('cart.continueShopping')}
+                </button>
+              </div>
             </div>
           </div>
         )}
