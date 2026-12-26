@@ -1,7 +1,7 @@
 blank_issues_enabled: false
 contact_links:
   - name: Live Storefront
-    url: https://jkbatikshop.vercel.app
+    url: https://www.janoerkoening.my.id
     about: Inspect the deployed Janoer Koening Batik Atelier storefront.
   - name: Report a Security Vulnerability
     url: https://github.com/MahdiHbb1/JKommerce/security/advisories

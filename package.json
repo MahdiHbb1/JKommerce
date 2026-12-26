@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "description": "Luxury Indonesian batik e-commerce storefront (React 18, Vite 6, Tailwind, Supabase, Cloudflare Turnstile) with 3D showcase, 2.4x optical weave loupe, and QRIS invoice flow.",
-  "homepage": "https://jkbatikshop.vercel.app",
+  "homepage": "https://www.janoerkoening.my.id",
   "repository": {
     "type": "git",
     "url": "https://github.com/MahdiHbb1/JKommerce.git"

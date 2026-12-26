@@ -5,7 +5,7 @@
 **Flagship Indonesian batik e-commerce storefront with an Obsidian Noir 3D hero stage, a 2.4x optical weave loupe, verified email authentication backed by Cloudflare Turnstile, and an EMVCo QRIS invoice flow.**
 
 <p>
-  <a href="https://jkbatikshop.vercel.app"><b>Live Storefront</b></a>
+  <a href="https://www.janoerkoening.my.id"><b>Live Storefront</b></a>
   &nbsp;·&nbsp;
   <a href="#showcase"><b>Showcase</b></a>
   &nbsp;·&nbsp;
@@ -20,7 +20,7 @@
 
 <p>
   <a href="https://github.com/MahdiHbb1/JKommerce/actions/workflows/ci.yml"><img src="https://github.com/MahdiHbb1/JKommerce/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
-  <a href="https://jkbatikshop.vercel.app"><img src="https://img.shields.io/badge/Live_Demo-Vercel-120E0B?style=flat&logo=vercel&logoColor=DFB963" alt="Live Demo" /></a>
+  <a href="https://www.janoerkoening.my.id"><img src="https://img.shields.io/badge/Live_Demo-janoerkoening.my.id-120E0B?style=flat&logo=vercel&logoColor=DFB963" alt="Live Demo" /></a>
   <img src="https://img.shields.io/badge/React-18.3-20232A?style=flat&logo=react&logoColor=61DAFB" alt="React 18.3" />
   <img src="https://img.shields.io/badge/Vite-6.0-1E1B4B?style=flat&logo=vite&logoColor=FFD62E" alt="Vite 6" />
   <img src="https://img.shields.io/badge/Tailwind_CSS-3.4-0F172A?style=flat&logo=tailwindcss&logoColor=38BDF8" alt="Tailwind CSS 3.4" />
@@ -265,9 +265,10 @@ Security controls, supported versions, and private vulnerability disclosure inst
 - [x] Verified email signup, password reset recovery, and Cloudflare Turnstile (Managed)
 - [x] Vendor chunk splitting, 60s TTL catalog cache, `ErrorBoundary`, and `Product` JSON-LD SEO
 - [x] Size guide modal (`cm` / `inci`), craft provenance passport, `Galeri` / `Editorial` toggle, Shop-the-Look, and complimentary gift wrap
+- [x] Connect custom domain (`https://www.janoerkoening.my.id`) via Cloudflare DNS & Vercel SSL
+- [x] Connect custom transactional SMTP (Resend) once sending domain is verified
 - [ ] Deploy hosted Supabase Edge Functions with scoped PAT (`edge_functions_write`)
-- [ ] Connect custom transactional SMTP (Resend) once sending domain is verified
-- [ ] Enable automated gateway callbacks (Duitku once registration reopens, or Xendit / Midtrans alternative)
+- [ ] Enable automated gateway callbacks (Midtrans / Xendit, or Duitku once registration reopens)
 
 ---
 

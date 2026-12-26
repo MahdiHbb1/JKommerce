@@ -32,7 +32,7 @@ body:
     attributes:
       label: Environment
       description: Browser, viewport size, OS, and whether you tested on live Vercel or localhost.
-      placeholder: Chrome 131 / 1440x900 / Windows / https://jkbatikshop.vercel.app
+      placeholder: Chrome 131 / 1440x900 / Windows / https://www.janoerkoening.my.id
     validations:
       required: true
   - type: textarea
