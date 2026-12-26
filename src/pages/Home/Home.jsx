@@ -67,6 +67,21 @@ const Home = () => {
     [products],
   );
 
+  const lookbookProducts = useMemo(() => {
+    const look1 = products.find((p) => p.pattern === 'Sogan') || products[0] || null;
+    const look2 = products.find((p) => p.pattern === 'Parang') || products[1] || null;
+    const look3 =
+      products.find(
+        (p) =>
+          p.category === 'Batik Tulis' &&
+          p.id !== look1?.id &&
+          p.id !== look2?.id,
+      ) ||
+      products[2] ||
+      null;
+    return { look1, look2, look3 };
+  }, [products]);
+
   // Hydrate the 3D Hero Showcase with live featured cloths, seamlessly backed by local archival plates.
   const hero3dItems = useMemo(() => {
     const fallbackPlates = [
@@ -353,54 +368,90 @@ const Home = () => {
           </header>
 
           <div className="home-lookbook__grid">
-            <Link to="/shop?pattern=Sogan" className="lookbook-card lookbook-card--lead">
-              <img
-                src={lookCoupleImg}
-                alt={t('home.lookbookLook1Title')}
-                width={1400}
-                height={788}
-                loading="lazy"
-              />
-              <div className="lookbook-card__vignette" aria-hidden="true" />
-              <div className="lookbook-card__caption liquid-glass-dark">
-                <span>{t('home.lookbookLook1Kicker')}</span>
-                <h3>{t('home.lookbookLook1Title')}</h3>
-                <p>{t('home.lookbookLook1Cta')}</p>
-              </div>
-            </Link>
+            <div className="lookbook-slot">
+              <Link to="/shop?pattern=Sogan" className="lookbook-card lookbook-card--lead">
+                <img
+                  src={lookCoupleImg}
+                  alt={t('home.lookbookLook1Title')}
+                  width={1400}
+                  height={788}
+                  loading="lazy"
+                />
+                <div className="lookbook-card__vignette" aria-hidden="true" />
+                <div className="lookbook-card__caption liquid-glass-dark">
+                  <span>{t('home.lookbookLook1Kicker')}</span>
+                  <h3>{t('home.lookbookLook1Title')}</h3>
+                  <p>{t('home.lookbookLook1Cta')}</p>
+                </div>
+              </Link>
+              {lookbookProducts.look1 ? (
+                <button
+                  type="button"
+                  className="lookbook-shop-btn liquid-glass-dark"
+                  onClick={() => setQuickViewProduct(lookbookProducts.look1)}
+                  aria-label={`Belanja Look Ini: ${lookbookProducts.look1.name}`}
+                >
+                  Belanja Look Ini
+                </button>
+              ) : null}
+            </div>
 
             <div className="home-lookbook__stack">
-              <Link to="/shop?pattern=Parang" className="lookbook-card lookbook-card--side">
-                <img
-                  src={lookMaleParangImg}
-                  alt={t('home.lookbookLook2Title')}
-                  width={1050}
-                  height={1400}
-                  loading="lazy"
-                />
-                <div className="lookbook-card__vignette" aria-hidden="true" />
-                <div className="lookbook-card__caption liquid-glass-dark">
-                  <span>{t('home.lookbookLook2Kicker')}</span>
-                  <h3>{t('home.lookbookLook2Title')}</h3>
-                  <p>{t('home.lookbookLook2Cta')}</p>
-                </div>
-              </Link>
+              <div className="lookbook-slot">
+                <Link to="/shop?pattern=Parang" className="lookbook-card lookbook-card--side">
+                  <img
+                    src={lookMaleParangImg}
+                    alt={t('home.lookbookLook2Title')}
+                    width={1050}
+                    height={1400}
+                    loading="lazy"
+                  />
+                  <div className="lookbook-card__vignette" aria-hidden="true" />
+                  <div className="lookbook-card__caption liquid-glass-dark">
+                    <span>{t('home.lookbookLook2Kicker')}</span>
+                    <h3>{t('home.lookbookLook2Title')}</h3>
+                    <p>{t('home.lookbookLook2Cta')}</p>
+                  </div>
+                </Link>
+                {lookbookProducts.look2 ? (
+                  <button
+                    type="button"
+                    className="lookbook-shop-btn liquid-glass-dark"
+                    onClick={() => setQuickViewProduct(lookbookProducts.look2)}
+                    aria-label={`Belanja Look Ini: ${lookbookProducts.look2.name}`}
+                  >
+                    Belanja Look Ini
+                  </button>
+                ) : null}
+              </div>
 
-              <Link to="/shop?category=Batik Tulis" className="lookbook-card lookbook-card--side">
-                <img
-                  src={lookFemaleSekarImg}
-                  alt={t('home.lookbookLook3Title')}
-                  width={1050}
-                  height={1400}
-                  loading="lazy"
-                />
-                <div className="lookbook-card__vignette" aria-hidden="true" />
-                <div className="lookbook-card__caption liquid-glass-dark">
-                  <span>{t('home.lookbookLook3Kicker')}</span>
-                  <h3>{t('home.lookbookLook3Title')}</h3>
-                  <p>{t('home.lookbookLook3Cta')}</p>
-                </div>
-              </Link>
+              <div className="lookbook-slot">
+                <Link to="/shop?category=Batik Tulis" className="lookbook-card lookbook-card--side">
+                  <img
+                    src={lookFemaleSekarImg}
+                    alt={t('home.lookbookLook3Title')}
+                    width={1050}
+                    height={1400}
+                    loading="lazy"
+                  />
+                  <div className="lookbook-card__vignette" aria-hidden="true" />
+                  <div className="lookbook-card__caption liquid-glass-dark">
+                    <span>{t('home.lookbookLook3Kicker')}</span>
+                    <h3>{t('home.lookbookLook3Title')}</h3>
+                    <p>{t('home.lookbookLook3Cta')}</p>
+                  </div>
+                </Link>
+                {lookbookProducts.look3 ? (
+                  <button
+                    type="button"
+                    className="lookbook-shop-btn liquid-glass-dark"
+                    onClick={() => setQuickViewProduct(lookbookProducts.look3)}
+                    aria-label={`Belanja Look Ini: ${lookbookProducts.look3.name}`}
+                  >
+                    Belanja Look Ini
+                  </button>
+                ) : null}
+              </div>
             </div>
           </div>
         </div>

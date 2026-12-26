@@ -95,6 +95,8 @@ const Checkout = () => {
   const [formErrors, setFormErrors] = useState({});
   const [paymentChannel, setPaymentChannel] = useState('qris'); // 'qris' | 'bank_transfer'
   const [selectedBankCode, setSelectedBankCode] = useState('BCA');
+  const [giftWrap, setGiftWrap] = useState(false);
+  const [giftMessage, setGiftMessage] = useState('');
   const [consent, setConsent] = useState({ tos: false, privacy: false });
   const [captchaToken, setCaptchaToken] = useState('');
   const [captchaResetKey, setCaptchaResetKey] = useState(0);
@@ -333,6 +335,12 @@ const Checkout = () => {
       paymentChannel === 'qris'
         ? 'Pembayaran: QRIS'
         : `Pembayaran: Transfer Bank ${selectedBank?.bank || 'BCA'}`;
+    const trimmedGiftMessage = giftMessage.trim();
+    const orderNote = giftWrap
+      ? `${paymentNote} | Kemasan Hadiah Atelier (Gratis)${
+          trimmedGiftMessage ? ` - Pesan: ${trimmedGiftMessage}` : ''
+        }`
+      : paymentNote;
     const payload = {
       items: cart.map((item) => ({
         variant_id: item.variantId,
@@ -351,7 +359,7 @@ const Checkout = () => {
         province: shippingInfo.province,
         postal_code: shippingInfo.postalCode.trim(),
         country: 'ID',
-        note: paymentNote,
+        note: orderNote,
       },
       payment_preference: 'manual',
       accepts: {
@@ -946,6 +954,48 @@ const Checkout = () => {
                   </section>
 
                   <section
+                    className="checkout-section checkout-gift"
+                    aria-labelledby="gift-heading"
+                  >
+                    <div className="section-heading section-heading-row checkout-gift__head">
+                      <h2 id="gift-heading">Kemasan Hadiah Khas Atelier</h2>
+                      <span className="checkout-gift__badge">Gratis</span>
+                    </div>
+
+                    <label className="consent-row" htmlFor="checkout-gift-wrap">
+                      <input
+                        id="checkout-gift-wrap"
+                        name="giftWrap"
+                        type="checkbox"
+                        checked={giftWrap}
+                        onChange={(event) => setGiftWrap(event.target.checked)}
+                      />
+                      <span>
+                        Sertakan kotak kaku berlapis kain furing dan kartu ucapan cetak (Gratis)
+                      </span>
+                    </label>
+
+                    {giftWrap ? (
+                      <div className="form-group checkout-gift__msg">
+                        <label htmlFor="checkout-gift-message">
+                          Pesan di kartu ucapan (opsional)
+                        </label>
+                        <textarea
+                          id="checkout-gift-message"
+                          rows={3}
+                          maxLength={160}
+                          placeholder="Tulis pesan singkat untuk penerima..."
+                          value={giftMessage}
+                          onChange={(event) => setGiftMessage(event.target.value)}
+                        />
+                        <span className="checkout-gift__counter tabular-nums">
+                          {giftMessage.length}/160
+                        </span>
+                      </div>
+                    ) : null}
+                  </section>
+
+                  <section
                     className="checkout-section checkout-consent"
                     aria-labelledby="consent-heading"
                   >
@@ -1017,9 +1067,29 @@ const Checkout = () => {
 
             <aside className="checkout-sidebar">
               {renderSummary()}
-              <p className="checkout-help">
-                {t('checkout.helpText')}
-              </p>
+              {(() => {
+                const rawWhatsapp =
+                  settings?.business?.whatsapp ||
+                  import.meta.env.VITE_WHATSAPP_NUMBER ||
+                  '';
+                const whatsappDigits = String(rawWhatsapp).replace(/\D/g, '');
+                return (
+                  <div className="checkout-concierge">
+                    <p className="checkout-concierge__kicker">Atelier Concierge</p>
+                    <p className="checkout-help">{t('checkout.helpText')}</p>
+                    {whatsappDigits.length >= 8 ? (
+                      <a
+                        className="checkout-concierge__link"
+                        href={`https://wa.me/${whatsappDigits}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        Tanya Stylist via WhatsApp
+                      </a>
+                    ) : null}
+                  </div>
+                );
+              })()}
             </aside>
           </div>
         ) : null}
