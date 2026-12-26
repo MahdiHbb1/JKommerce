@@ -32,8 +32,8 @@
 }
 
 .search-input:focus {
-  border-color: var(--color-gold);
-  box-shadow: 0 0 0 3px rgba(161, 98, 7, 0.14);
+  border-color: var(--color-gold-deep);
+  box-shadow: 0 0 0 3px rgba(138, 82, 5, 0.14);
 }
 
 .search-button {
@@ -228,4 +228,39 @@
 
 .search-results::-webkit-scrollbar-thumb:hover {
   background: var(--color-ink-faint);
+}
+
+/* Dark Liquid Glass header overrides */
+.header-search-dark .search-input {
+  background: rgba(248, 244, 236, 0.1);
+  border-color: rgba(248, 244, 236, 0.24);
+  border-radius: var(--radius-pill);
+  color: var(--color-ink-on-dark);
+}
+
+.header-search-dark .search-input::placeholder {
+  color: rgba(248, 244, 236, 0.68);
+}
+
+.header-search-dark .search-input:focus {
+  border-color: var(--color-gold-on-dark);
+  box-shadow: 0 0 0 3px rgba(223, 185, 99, 0.22);
+}
+
+.header-search-dark .search-button {
+  color: rgba(248, 244, 236, 0.85);
+}
+
+.header-search-dark .search-button:hover {
+  color: var(--color-gold-on-dark);
+}
+
+.header-lang-dark button {
+  color: var(--color-ink-on-dark) !important;
+  border-color: rgba(248, 244, 236, 0.24) !important;
+  background: rgba(248, 244, 236, 0.08) !important;
+}
+
+.header-lang-dark button:hover {
+  border-color: var(--color-gold-on-dark) !important;
 }

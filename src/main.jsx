@@ -14,6 +14,7 @@ import App from './App';
 import '@fontsource-variable/inter';
 import '@fontsource-variable/playfair-display';
 import './styles/tokens.css';
+import './styles/liquid-glass.css';
 import './index.css';
 
 const registerServiceWorker = () => {

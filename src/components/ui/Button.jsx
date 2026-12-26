@@ -2,17 +2,19 @@ import React from 'react';
 import PropTypes from 'prop-types';
 
 /**
- * Comprehensive Button Component with Tailwind CSS
- * 
- * Features:
- * - Multiple variants (primary, secondary, accent, ghost, danger, icon)
- * - Size options (sm, md, lg, xl)
- * - Loading state with spinner
- * - Disabled state
- * - Full width option
- * - Icon support
- * - Smooth transitions and hover effects
+ * Editorial Button Component (Tailwind CSS)
+ * Styled to match Heritage Editorial Hangat design tokens.
  */
+
+const SIZE_MAP = {
+  small: 'sm',
+  medium: 'md',
+  large: 'lg',
+  sm: 'sm',
+  md: 'md',
+  lg: 'lg',
+  xl: 'xl',
+};
 
 const Button = ({
   children,
@@ -27,47 +29,54 @@ const Button = ({
   className = '',
   ...props
 }) => {
-  // Base classes - always applied
-  const baseClasses = 'inline-flex items-center justify-center font-medium rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed active:scale-95';
+  const normalizedSize = SIZE_MAP[size] || 'md';
 
-  // Variant classes
+  const baseClasses =
+    'inline-flex items-center justify-center font-medium rounded-[var(--radius-sm)] border transition-[background-color,border-color,color,transform] duration-150 ease-[var(--ease-out)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-gold-deep)] disabled:opacity-50 disabled:cursor-not-allowed active:enabled:scale-[0.98]';
+
   const variantClasses = {
-    primary: 'bg-primary-600 text-white hover:bg-primary-700 focus:ring-primary-500 shadow-sm hover:shadow-md',
-    secondary: 'border-2 border-primary-600 text-primary-600 bg-white hover:bg-primary-600 hover:text-white focus:ring-primary-500',
-    outline: 'border-2 border-primary-600 text-primary-600 bg-white hover:bg-primary-600 hover:text-white focus:ring-primary-500',
-    accent: 'bg-accent-500 text-white hover:bg-accent-600 focus:ring-accent-400 shadow-sm hover:shadow-md',
-    ghost: 'text-primary-600 hover:bg-primary-50 focus:ring-primary-500',
-    danger: 'bg-red-600 text-white hover:bg-red-700 focus:ring-red-500 shadow-sm hover:shadow-md',
-    icon: 'text-neutral-600 hover:text-primary-600 hover:bg-primary-50 rounded-full p-2 focus:ring-primary-500',
+    primary:
+      'border-[var(--color-brown-ink)] bg-[var(--color-brown-ink)] text-[var(--color-paper)] hover:border-[var(--color-brown-deep)] hover:bg-[var(--color-brown-deep)]',
+    secondary:
+      'border-[var(--color-brown-ink)] bg-transparent text-[var(--color-brown-ink)] hover:bg-[var(--color-paper-deep)]',
+    outline:
+      'border-[var(--color-brown-ink)] bg-transparent text-[var(--color-brown-ink)] hover:bg-[var(--color-paper-deep)]',
+    accent:
+      'border-[var(--color-gold-deep)] bg-[var(--color-gold-deep)] text-[var(--color-paper)] hover:border-[var(--color-brown-ink)] hover:bg-[var(--color-brown-ink)]',
+    ghost:
+      'border-transparent bg-transparent text-[var(--color-brown-ink)] hover:bg-[var(--color-paper-deep)]',
+    danger:
+      'border-[var(--color-danger)] bg-[var(--color-danger)] text-[var(--color-paper)] hover:opacity-90',
+    icon:
+      'border-transparent bg-transparent text-[var(--color-ink-soft)] hover:bg-[var(--color-paper-deep)] hover:text-[var(--color-brown-ink)] rounded-full p-2',
   };
 
-  // Size classes
   const sizeClasses = {
-    sm: variant === 'icon' ? 'w-8 h-8' : 'px-3 py-1.5 text-sm',
-    md: variant === 'icon' ? 'w-10 h-10' : 'px-4 py-2.5 text-base',
-    lg: variant === 'icon' ? 'w-12 h-12' : 'px-6 py-3 text-lg',
-    xl: variant === 'icon' ? 'w-14 h-14' : 'px-8 py-4 text-xl',
+    sm: variant === 'icon' ? 'min-w-[44px] min-h-[44px]' : 'min-h-[44px] px-3.5 py-2 text-sm',
+    md: variant === 'icon' ? 'min-w-[44px] min-h-[44px]' : 'min-h-[44px] px-5 py-2.5 text-sm',
+    lg: variant === 'icon' ? 'min-w-[48px] min-h-[48px]' : 'min-h-[48px] px-6 py-3 text-base',
+    xl: variant === 'icon' ? 'min-w-[52px] min-h-[52px]' : 'min-h-[52px] px-8 py-3.5 text-base',
   };
 
-  // Width classes
   const widthClass = fullWidth ? 'w-full' : '';
 
-  // Combine all classes
   const buttonClasses = [
     baseClasses,
-    variantClasses[variant],
-    sizeClasses[size],
+    variantClasses[variant] || variantClasses.primary,
+    sizeClasses[normalizedSize],
     widthClass,
     className,
-  ].filter(Boolean).join(' ');
+  ]
+    .filter(Boolean)
+    .join(' ');
 
-  // Loading spinner component
   const LoadingSpinner = () => (
     <svg
       className="animate-spin -ml-1 mr-2 h-4 w-4"
       xmlns="http://www.w3.org/2000/svg"
       fill="none"
       viewBox="0 0 24 24"
+      aria-hidden="true"
     >
       <circle
         className="opacity-25"
@@ -94,7 +103,7 @@ const Button = ({
       {...props}
     >
       {loading && <LoadingSpinner />}
-      {icon && !loading && <span className={children ? 'mr-2' : ''}>{icon}</span>}
+      {icon && !loading && <span className={children ? 'mr-2 inline-flex' : 'inline-flex'}>{icon}</span>}
       {children}
     </button>
   );
@@ -103,7 +112,7 @@ const Button = ({
 Button.propTypes = {
   children: PropTypes.node,
   variant: PropTypes.oneOf(['primary', 'secondary', 'outline', 'accent', 'ghost', 'danger', 'icon']),
-  size: PropTypes.oneOf(['sm', 'md', 'lg', 'xl']),
+  size: PropTypes.oneOf(['sm', 'md', 'lg', 'xl', 'small', 'medium', 'large']),
   disabled: PropTypes.bool,
   loading: PropTypes.bool,
   fullWidth: PropTypes.bool,
